@@ -271,7 +271,7 @@ function syncPanel(){
  const {failure,last,count,recent,scan}=diag
  const good=!demo&&cloudVerified976&&last&&!failure
  const title=demo?'Demo':failure?'Abgleich fehlgeschlagen':good?'Nextcloud erreichbar':ready?'Lokale Vorschau · noch nicht geprüft':'Noch nicht geprüft'
- const report={version:'9.8.4',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
+ const report={version:'9.8.5',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
   fehler:failure||null,stand:head.slice(0,12),fahrzeuge:vehicles,tankbuch:entries,belege:receipts,
   fahrzeugfotos:photos,bilddateien:refs.size,bildpruefung:scan,anzahlStaende:count,verlauf:recent}
  const metrics=ready?[['Fahrzeuge',vehicles],['Tankbucheinträge',entries],['Belege',receipts]]:[]
@@ -2732,7 +2732,7 @@ function about984(){
  const logo984=root.dataset.foxLogo?'<img class="aboutLogo984" src="'+esc(root.dataset.foxLogo)+'" alt="">':logo
  const phone984=root.dataset.androidPreview?'<figure class="phonePreview984"><img loading="lazy" src="'+esc(root.dataset.androidPreview)+'" alt="Illustrative Android-Tankbuchansicht mit Beispieldaten"><figcaption>Android-Illustration · Beispieldaten</figcaption></figure>':''
  const web984=root.dataset.preview?'<details class="aboutWeb984"><summary>Web-App ansehen</summary><figure><img loading="lazy" src="'+esc(root.dataset.preview)+'" alt="Web-Übersicht mit Beispieldaten"><figcaption>Web-Übersicht · Beispieldaten</figcaption></figure></details>':''
- return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.8.4 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
+ return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.8.5 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
 }
 $('#settings').onclick=()=>{
  const fields='<div class="wide settingsGroup976"><h3>Darstellung</h3></div><label class="wide">Design'+list('design979',themes.map((name,i)=>[String(i),name]),theme979).replace('aria-label="design979"','aria-label="Design"')+'</label><div class="wide settingsGroup976"><h3>Synchronisation</h3></div>'+field('folder','Synchronisationsordner',folder,'text','required')+
@@ -2853,7 +2853,7 @@ root.dataset.skin=theme979
 
 const info=document.createElement('small')
 $('.logo').append(info)
-info.textContent='9.8.4'
+info.textContent='9.8.5'
 
 document.addEventListener("visibilitychange",()=>{if(ready&&!document.hidden){const s=supportVisit982();if(s&&!s.hidden&&s.days>=20&&supportDay982()>=s.until&&(tab===0||tab===4)&&!modal.open&&!view.querySelector(".support982"))render()}})
 function idle(){

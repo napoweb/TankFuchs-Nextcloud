@@ -812,3 +812,26 @@
 #tf9 .aboutWeb984 figure{margin-top:8px}
 @media(max-width:520px){#tf9 .aboutAndroid984{grid-template-columns:1fr}#tf9 .phonePreview984{max-width:205px;margin:0 auto}#tf9 .aboutLogo984{width:64px;height:64px;flex-basis:64px}#tf9 .settingsNav984{gap:5px}#tf9 .settingsNav984 button{padding-inline:7px}}
 @media(max-width:520px){#tf9 .aboutAndroid984>div{grid-row:1}#tf9 .about984 .phonePreview984{grid-row:2;margin:0 auto;width:min(205px,100%)}}
+
+/* Keep Nextcloud's theme rules from assigning dark text to TankFuchs panels. */
+#tf9 :is(h3,h4,h5,h6){color:var(--t)}
+#tf9 dialog:has(.settingsNav984){color:var(--t)}
+#tf9 dialog:has(.settingsNav984) .settingsGroup976>h3{
+ color:var(--a);font:700 16px/1.35 system-ui,sans-serif;
+ margin:0;padding:4px 0 6px;border-bottom:1px solid var(--b)
+}
+#tf9 dialog:has(.settingsNav984) .settingsFields984{gap:12px;align-items:start}
+#tf9 dialog:has(.settingsNav984) .settingsFields984>label{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-items:start;
+ color:var(--t);font-size:14px;min-width:0;margin:0
+}
+#tf9 dialog:has(.settingsNav984) .settingsFields984>label :is(select,input){
+ display:block;width:100%;min-width:0;max-width:100%;margin:0;color:var(--t)
+}
+#tf9 dialog:has(.settingsNav984) :is(.settingsFields984,.about984) small{
+ color:var(--m);line-height:1.55;font-size:13px;font-weight:400
+}
+#tf9 dialog:has(.settingsNav984) .about984 :is(h3,h4){color:var(--t)}
+#tf9 dialog:has(.settingsNav984) .aboutHero984 h3{color:var(--t)}
+#tf9 dialog:has(.settingsNav984) .about984 p,#tf9 dialog:has(.settingsNav984) .about984 li{color:var(--t)}
+@media(max-width:520px){#tf9 dialog:has(.settingsNav984) .settingsFields984{grid-template-columns:minmax(0,1fr)}}
