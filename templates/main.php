@@ -1,1 +1,1 @@
-<div id="tf9" data-dav="<?php p($_['dav']); ?>" data-geocoder="<?php p($_['geocoder']); ?>" data-preview="<?php p($_['preview']); ?>"></div>
+<div id="tf9" data-dav="<?php p($_['dav']); ?>" data-geocoder="<?php p($_['geocoder']); ?>" data-preview="<?php p($_['preview']); ?>" data-android-preview="<?php p($_['androidPreview']); ?>" data-fox-logo="<?php p($_['foxLogo']); ?>"></div>

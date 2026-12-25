@@ -38,7 +38,9 @@ final class PageController extends Controller {
         $response = new TemplateResponse('tankfuchs','main',[
             'dav'=>$this->urls->getAbsoluteURL('/remote.php/dav/files/').rawurlencode($uid).'/',
             'geocoder'=>$geocoder,
-            'preview'=>$this->urls->linkTo('tankfuchs','img/screenshots/overview.jpg')
+            'preview'=>$this->urls->linkTo('tankfuchs','img/screenshots/overview.jpg'),
+            'androidPreview'=>$this->urls->linkTo('tankfuchs','img/screenshots/android-preview.png'),
+            'foxLogo'=>$this->urls->linkTo('tankfuchs','img/tankfuchs-logo.png')
         ]);
         $csp = new ContentSecurityPolicy();
         $csp->addAllowedImageDomain('https://tile.openstreetmap.org');

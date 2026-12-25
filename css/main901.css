@@ -783,3 +783,32 @@
 #tf9 .about983 figure{margin:12px 0}
 #tf9 .about983 img{width:100%;height:auto;max-height:300px;object-fit:contain;border-radius:12px;border:1px solid var(--b)}
 #tf9 .about983 figcaption{font-size:12px;color:var(--m)}
+
+#tf9 dialog:has(.settingsNav984){width:min(720px,94%)}
+#tf9 .settingsNav984{display:flex;gap:8px;align-items:center;margin-bottom:8px;border-bottom:1px solid var(--b);padding-bottom:10px}
+#tf9 .settingsNav984 button{flex:1}
+#tf9 .settingsNav984 button[aria-pressed=true]{color:var(--a);border-color:var(--a);background:var(--p)}
+#tf9 .settingsFields984[hidden],#tf9 #aboutPanel984[hidden],#tf9 dialog .form>[hidden]{display:none!important}
+#tf9 .settingsFields984{margin:0;padding:0}
+#tf9 .about984{display:grid;gap:16px}
+#tf9 .about984 h3{margin:0 0 7px;font-size:17px}
+#tf9 .about984 p{margin:0 0 10px}
+#tf9 .about984 ol{margin:8px 0;padding-inline-start:20px}
+#tf9 .about984 li+li{margin-top:5px}
+#tf9 .aboutHero984{display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--b);padding:4px 0 12px}
+#tf9 .aboutHero984 h3{font-size:25px;margin:0}
+#tf9 .aboutLogo984,#tf9 .aboutHero984>svg{width:80px;height:80px;object-fit:contain;flex:0 0 80px}
+#tf9 .aboutAndroid984{display:grid;grid-template-columns:minmax(145px,205px) minmax(0,1fr);gap:18px;align-items:start}
+#tf9 .about984 figure{margin:0}
+#tf9 .about984 figure img{width:100%;height:auto;object-fit:contain;border-radius:12px;border:1px solid var(--b)}
+#tf9 .phonePreview984 img{max-height:360px;object-fit:contain}
+#tf9 .about984 figcaption{font-size:11px;color:var(--m);margin-top:5px;text-align:center}
+#tf9 .aboutLink984{display:inline-flex;min-height:42px;padding:8px 12px;align-items:center;justify-content:center;text-align:center;color:var(--a);border:1px solid var(--b);border-radius:11px;text-decoration:none;font-weight:650;margin-bottom:6px;max-width:100%}
+#tf9 .aboutLink984:hover,#tf9 .aboutLink984:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+#tf9 .aboutPrimary984{background:var(--a);color:var(--bg);border-color:var(--a);width:100%}
+#tf9 .aboutAndroid984 small{display:block;margin-bottom:14px}
+#tf9 .aboutPanel984{border-top:1px solid var(--b);padding-top:13px}
+#tf9 .aboutWeb984 summary{cursor:pointer;color:var(--a);padding:8px 0;font-weight:650}
+#tf9 .aboutWeb984 figure{margin-top:8px}
+@media(max-width:520px){#tf9 .aboutAndroid984{grid-template-columns:1fr}#tf9 .phonePreview984{max-width:205px;margin:0 auto}#tf9 .aboutLogo984{width:64px;height:64px;flex-basis:64px}#tf9 .settingsNav984{gap:5px}#tf9 .settingsNav984 button{padding-inline:7px}}
+@media(max-width:520px){#tf9 .aboutAndroid984>div{grid-row:1}#tf9 .about984 .phonePreview984{grid-row:2;margin:0 auto;width:min(205px,100%)}}
