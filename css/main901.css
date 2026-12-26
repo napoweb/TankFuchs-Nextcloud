@@ -883,3 +883,13 @@
 #tf9 table tbody tr:hover,#tf9 table tbody tr:focus-within,#tf9 table tbody tr[aria-selected="true"],#tf9 table tbody tr.active,#tf9 table tbody tr.selected{background:color-mix(in srgb,var(--a) 18%,var(--p))!important;color:var(--t)!important}
 #tf9 table tbody tr:hover>td,#tf9 table tbody tr:focus-within>td,#tf9 table tbody tr[aria-selected="true"]>td,#tf9 table tbody tr.active>td,#tf9 table tbody tr.selected>td{background:transparent!important;color:var(--t)!important}
 #tf9 .deleteFamily990{color:#ef9c9b;border-color:#ad6464}
+
+/* Compact cyclic profile wheels. Adjacent steps are intentionally clipped. */
+#tf9 .driveHeads991{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;text-align:center}
+#tf9 .driveHeads991>strong{font-size:1.35rem}
+#tf9 .driveWheel991{height:60px;overflow:hidden;position:relative;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;cursor:ns-resize;color:var(--wheel-color991)}
+#tf9 .driveWheel991:focus-visible{outline:2px solid var(--wheel-color991);outline-offset:-2px;border-radius:6px}
+#tf9 .driveStack991{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:0}
+#tf9 .driveStack991 button,#tf9 .driveStack991 strong{height:26px;min-height:26px;line-height:26px;padding:0 2px;border:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.88rem;color:inherit;background:transparent}
+#tf9 .driveStack991 button{opacity:.42;cursor:pointer}
+#tf9 .driveStack991 strong{background:color-mix(in srgb,var(--wheel-color991) 14%,transparent);border-radius:6px}

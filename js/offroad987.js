@@ -1,8 +1,38 @@
 // Distance-based usage, never infer an unknown percentage or runtime.
 function eligibleOffroad987(fleet){return fleet.filter(([,v])=>v.offroad===true)}
 function optionalInt987(v,min,max){return typeof v==='string'&&/^\d+$/.test(v)&&Number.isSafeInteger(+v)&&+v>=min&&+v<=max?+v:null}
+const profileTypes991={ROAD:'Straße',EASY:'Gelände · Leicht',MEDIUM:'Gelände · Mittel',HARD:'Gelände · Schwer',EXTREME:'Gelände · Extrem',UNSPECIFIED:'Gelände · offen'}
+const profileColors991={ROAD:'#75aee5',EASY:'#69bd90',MEDIUM:'#d9c268',HARD:'#efa45b',EXTREME:'#f18c86',UNSPECIFIED:'#8cbda6'}
+function profile991(left,right,p){
+ if(!Object.hasOwn(profileTypes991,left)||!Object.hasOwn(profileTypes991,right)||left===right||!Number.isInteger(p)||p<0||p>100)return null
+ const parts=[[left,100-p],[right,p]].filter(([,n])=>n>0),terrain=parts.filter(([k])=>k!=='ROAD'),offroad=terrain.reduce((s,[,n])=>s+n,0)
+ return {left,right,p,parts,offroad,terrain:terrain.length===1&&terrain[0][0]!=='UNSPECIFIED'?terrain[0][0]:null,encoded:left+'|'+right+'|'+p}
+}
+function parseProfile991(raw){
+ if(typeof raw!=='string')return null
+ const a=raw.split('|');if(a.length!==3||!/^\d+$/.test(a[2]))return null
+ const p=profile991(a[0],a[1],+a[2]);return p?.encoded===raw?p:null
+}
+function rowProfile991(f){
+ return parseProfile991(f.driveProfile877)||profile991('ROAD',Object.hasOwn(profileTypes991,f.terrain)&&f.terrain!=='ROAD'?f.terrain:'UNSPECIFIED',optionalInt987(f.offroadPercent,0,100))
+}
+function validProfile991(f){
+ if(f.driveProfile877==null)return true
+ const p=parseProfile991(f.driveProfile877)
+ return !!p&&!f.balanceOnly&&!(+f.reserveMl>0&&+f.reserveMl===+f.litersMilli)&&p.offroad===optionalInt987(f.offroadPercent,0,100)&&p.terrain===(f.terrain??null)
+}
+function lastProfile991(entries,vid,vehicle){
+ if(!vehicle?.offroad)return null
+ return entries.filter(([,f])=>f.vehicleId===vid&&!f.balanceOnly&&!(+f.reserveMl>0&&+f.reserveMl===+f.litersMilli))
+  .sort((a,b)=>+b[1].timestamp-+a[1].timestamp||b[0].localeCompare(a[0])).map(([,f])=>rowProfile991(f)).find(Boolean)
+  ||profile991('ROAD','UNSPECIFIED',optionalInt987(vehicle.defaultOffroadPercent,0,100))
+}
+function cycleProfile991(value,other,step){
+ const a=Object.keys(profileTypes991),next=(a.indexOf(value)+step+a.length)%a.length
+ return a[next]===other?a[(next+step+a.length)%a.length]:a[next]
+}
 function usage987(fleet,entries,from,to,vehicle,date){
- const known={road:0,terrain:0,unknown:0,minutes:0,hmin:0,hml:0,hcount:0,cmin:0,cents:0,buckets:Array.from({length:5},()=>({km:0,ml:0,count:0}))}
+ const known={road:0,terrain:0,unknown:0,profileKm:{},minutes:0,hmin:0,hml:0,hcount:0,cmin:0,cents:0,buckets:Array.from({length:5},()=>({km:0,ml:0,count:0}))}
  const inside=f=>(!from||date(f)>=from)&&(!to||date(f)<=to)
  const share=(c,m,t)=>Number((2n*BigInt(c)*BigInt(m)+BigInt(t))/(2n*BigInt(t)))
  for(const [vid] of eligibleOffroad987(fleet).filter(([id])=>!vehicle||id===vehicle)){
@@ -31,7 +61,7 @@ function usage987(fleet,entries,from,to,vehicle,date){
    const good=prev!==null&&!f.missingBefore&&n>=prev&&n-prev<=2000
    if(!good)reset()
    const p=optionalInt987(f.offroadPercent,0,100),m=optionalInt987(f.engineMinutes,1,600000),km=good?n-prev:0
-   if(good&&inside(f)){if(p===null)known.unknown+=km;else{known.terrain+=km*p/100;known.road+=km*(100-p)/100}known.minutes+=m||0}
+   if(good&&inside(f)){if(p===null)known.unknown+=km;else{known.terrain+=km*p/100;known.road+=km*(100-p)/100}const split=rowProfile991(f);if(split)for(const [k,n] of split.parts)known.profileKm[k]=(known.profileKm[k]||0)+km*n/100;known.minutes+=m||0}
    prev=n
    if(anchor===null){if(f.fullTank)reset(n);continue}
    legs.push({km,p,m});ml+=q;cost=cost===null||fc===null?null:cost+fc
@@ -57,4 +87,4 @@ function profileDisplay988(raw,level,withDifficulty=true){
  const hint=unknown?'Geländeanteil nicht erfasst. Regler bewegen, um die Strecke aufzuteilen.':zero?'Ausschließlich Straße.':!withDifficulty?'Fahrzeugvorgabe: '+p+' % Gelände.':hints[level]||'Optional: Schwierigkeit des Geländeanteils auswählen.'
  return {unknown,zero,road:unknown?'–':(100-p)+' %',trail:unknown?'–':p+' %',roadWidth:unknown?0:100-p,trailWidth:unknown?0:p,color:colors[level]||'#69bd90',hint}
 }
-if(typeof module!=='undefined')module.exports={eligibleOffroad987,optionalInt987,usage987,profileDisplay988}
+if(typeof module!=='undefined')module.exports={eligibleOffroad987,optionalInt987,usage987,profileDisplay988,profile991,parseProfile991,rowProfile991,validProfile991,lastProfile991,cycleProfile991,profileTypes991}
