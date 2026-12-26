@@ -844,3 +844,36 @@
 #tf9 .vehicleDates986{grid-template-columns:repeat(3,minmax(0,1fr))}
 @container(max-width:600px){#tf9 .vehicleDates986{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:340px){#tf9 .vehicleDates986{grid-template-columns:1fr}}
+
+/* Fahrtprofil 9.8.7 */
+#tf9 .usageBar987{height:14px;display:flex;overflow:hidden;border-radius:8px;margin:12px 0;background:var(--b)}
+#tf9 .usageBar987 .road{background:#45a9ca}
+#tf9 .usageBar987 .terrain{background:#6aa86a}
+#tf9 .usageBar987 .unknown{background:#9299a1}
+#tf9 .usageGrid987{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0}
+#tf9 .usageGrid987>div{display:flex;flex-direction:column;gap:4px}
+#tf9 .offroadEditor987{border:1px solid var(--b);border-radius:8px;padding:12px;min-width:0}
+#tf9 .offroadEditor987[hidden],#tf9 #hours987[hidden],#tf9 .offroadEditor987 [hidden]{display:none!important}
+#tf9 .offroadEditor987 input[type=range]{width:100%;margin:12px 0}
+#tf9 .offroadEditor987 .row{flex-wrap:wrap}
+
+/* Aligned compact road/terrain editor, 9.8.8 */
+#tf9 .profile988 .profileHeads988{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:4px 10px}
+#tf9 .profile988 .profileRoad988{color:#75aee5;text-align:left}
+#tf9 .profile988 .profileTerrain988{color:var(--profile-terrain,#69bd90);text-align:right;min-width:0}
+#tf9 .profile988 .profileHeads988>span,#tf9 .profile988 .profileHeads988>div{min-height:44px;display:flex;align-items:center}
+#tf9 .profile988 .profileHeads988>div{justify-content:flex-end}
+#tf9 .profile988 .profileHeads988 strong{font-size:1.35rem}
+#tf9 .profile988 .profileTerrain988 select{background:transparent;color:inherit;border:0;text-align:right;padding:5px 3px;min-height:44px;font-weight:600;max-width:100%}
+#tf9 .profile988 .profileTerrain988 select option{background:var(--p);color:var(--t)}
+#tf9 .profile988 .profileBar988{height:9px;display:flex;border-radius:6px;overflow:hidden;background:var(--b);margin:8px 0 0}
+#tf9 .profile988 .profileBar988 [data-roadbar988]{background:#75aee5}
+#tf9 .profile988 .profileBar988 [data-trailbar988]{background:var(--profile-terrain,#69bd90)}
+#tf9 .profile988 input[type=range]{accent-color:var(--profile-terrain,#69bd90)}
+#tf9 .profile988 .profileLinks988{display:flex;gap:12px;flex-wrap:wrap}
+#tf9 .profile988 .profileLinks988 button{border:0;background:transparent;color:var(--a);font-size:.87rem;min-height:40px;padding:4px 0}
+
+/* Explicit scale: 21 positions in 5-percent increments. */
+#tf9 .profile988 .profileTicks989{display:flex;justify-content:space-between;align-items:flex-start;margin:-7px 8px 8px;height:7px;pointer-events:none}
+#tf9 .profile988 .profileTicks989 span{width:1px;height:4px;background:var(--m);opacity:.65}
+#tf9 .profile988 .profileTicks989 .major989{height:7px;opacity:1}

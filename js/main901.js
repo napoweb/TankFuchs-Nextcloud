@@ -79,6 +79,8 @@ function validateRows976(next){
   if(!/^[vf][a-z0-9-]{1,64}$/.test(k)||!v||typeof v!=='object'||Array.isArray(v))err('Datensatz ungültig.')
   if(k[0]==='f'&&(!Object.hasOwn(next,v.vehicleId)||!/^v/.test(v.vehicleId)||v.timestamp==null||v.timestamp===''||!Number.isFinite(+dt(v.timestamp))))err('Tankung ohne Fahrzeug oder Datum.')
   if(k[0]==='v'&&typeof v.name!=='string')err('Fahrzeug fehlt.')
+  for(const [name,min,max] of (k[0]==='v'?[['defaultOffroadPercent',0,100]]:[['offroadPercent',0,100],['engineMinutes',1,600000]]))
+   if(v[name]!=null&&(optionalInt987(v[name],min,max)===null||(k[0]==='f'&&(v.balanceOnly||(+v.reserveMl>0&&+v.reserveMl===+v.litersMilli)))))err('Ungültige Geländedaten.')
  }
 }
 async function restoreCache976(){
@@ -271,7 +273,7 @@ function syncPanel(){
  const {failure,last,count,recent,scan}=diag
  const good=!demo&&cloudVerified976&&last&&!failure
  const title=demo?'Demo':failure?'Abgleich fehlgeschlagen':good?'Nextcloud erreichbar':ready?'Lokale Vorschau · noch nicht geprüft':'Noch nicht geprüft'
- const report={version:'9.8.6',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
+ const report={version:'9.8.9',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
   fehler:failure||null,stand:head.slice(0,12),fahrzeuge:vehicles,tankbuch:entries,belege:receipts,
   fahrzeugfotos:photos,bilddateien:refs.size,bildpruefung:scan,anzahlStaende:count,verlauf:recent}
  const metrics=ready?[['Fahrzeuge',vehicles],['Tankbucheinträge',entries],['Belege',receipts]]:[]
@@ -1025,7 +1027,7 @@ function analyze960(fleet,entries,from,to,vehicle,span){
  for(const [vid,v] of fleet){
   const chosen=!vehicle||vehicle===vid
   const a=(perVehicle.get(vid)||[]).slice().sort((a,b)=>+a[1].timestamp-+b[1].timestamp||a[0].localeCompare(b[0]))
-  const tank=a.filter(([,f])=>!(+f.reserveMl===+f.litersMilli&&+f.litersMilli>0))
+  const tank=a.filter(([,f])=>!f.balanceOnly&&!(+f.reserveMl===+f.litersMilli&&+f.litersMilli>0))
   const timestamps=new Map();for(const [,f] of tank)timestamps.set(+f.timestamp,(timestamps.get(+f.timestamp)||0)+1)
   let start=null,last=null,pending=0,pendingCount=0,kind='',pendingInside=0,anchorId='',anchorDate='',legs=[]
   const restart=(anchor=null,id='',date='')=>{start=anchor;anchorId=id;anchorDate=date;pending=pendingCount=pendingInside=0;kind='';legs=[]}
@@ -1039,6 +1041,7 @@ function analyze960(fleet,entries,from,to,vehicle,span){
    if(inRange)vehicleGroup.events++
    if(selected){result.entryCount++;result.total.events++;period.events++}
    const issue=reason=>{if(selected)result.issues.push({id,date:d,vehicle:v.name,reason})}
+   if(f.balanceOnly)continue
    if(r>=0){
     if(Number.isFinite(c)&&c>=0&&Number.isFinite(l)&&l>0){
      for(const x of sets)purchase960(x,c,l)
@@ -1203,6 +1206,7 @@ function stats910(){
  }).join('')
  body.innerHTML=`
  <div class="grid statsKpis960">${metricCards.map(([j,t,cls])=>`<div class="box kpi960"><small>${t}</small><b class="value ${cls}">${fmt960(sum[j],j)}${sum[j]!==null&&unit960[j]?' '+unit960[j]:''}</b>${delta(j)}</div>`).join('')}<div class="box kpi960"><small>Erfasste Strecke (Ende im Zeitraum)</small><b class="value">${result.total.drivenCount?num(result.total.driven,0)+' km':'–'}</b></div></div>
+ ${offroadPanel987(fleet,entries,pro.from,pro.to,car)}
  ${prevRange?`<small class="prev960">Vergleich: ${esc(prevRange[0])} bis ${esc(prevRange[1])}</small>`:''}
  <section class="box statBox960"><div class="row spread"><h2>${esc(labels960[i])} · ${chartLabel}</h2><small>${esc(selectedName)}</small></div>
  <div class="statsGraphFilters960">${select('Kurve','Kennzahl',labels960.slice(1,7).map((t,j)=>[String(j+1),t]),pro.metric)}${select('Raster','Auflösung',[['entry','Tankungen'],['week','Wochen'],['month','Monate'],['year','Jahre']],pro.span)}</div>
@@ -2383,8 +2387,9 @@ function quadJournal975(vid,inside){
  }
 }
 function quadPage975(fleet,entries){
+ fleet=eligibleOffroad987(fleet)
  const s=quadState975
- if(!fleet.length){view.innerHTML='<h1>Quad &amp; Motorrad</h1><p class="box">Zuerst ein Fahrzeug anlegen.</p>';return}
+ if(!fleet.length){view.innerHTML='<h1>Quad &amp; Motorrad</h1><p class="box">Kein Fahrzeug mit aktivierter Geländefunktion. Aktiviere „Fahrprofil Offroad“ in der Fahrzeugbearbeitung.</p>';return}
  if(car&&fleet.some(([id])=>id===car))s.vehicle=car
  if(!fleet.some(([id])=>id===s.vehicle))s.vehicle=fleet.find(([,v])=>v.offroad&&!v.archived)?.[0]||fleet.find(([,v])=>!v.archived)?.[0]||fleet[0][0]
  const vid=s.vehicle,v=rows[vid]
@@ -2402,8 +2407,8 @@ function quadPage975(fleet,entries){
  const terrain=groups975(intervals,f=>own975(quadTerrain975,f.terrain)||(['Stadt','Landstraße','Autobahn'].includes(route975(f))?'Straße (nicht zutreffend)':null)),style=groups975(intervals,f=>own975(quadStyle975,f.trip?.style)),tires=groups975(intervals,f=>own975(quadTires975,f.trip?.tires))
  const stock=canisters975(vid,s.from,s.to),validStock=stock.bad===0
  const card=(t,val)=>'<div class="box kpi960"><small>'+esc(t)+'</small><b class="value">'+val+'</b></div>'
- body.innerHTML='<div class="grid quadKpis975">'+card('Ø Verbrauch',x.km?num(x.q/x.km/10,2)+' l/100 km':'–')+card('Ausgewertete Strecke',x.n?num(x.km,0)+' km':'–')+card('Volltankintervalle',x.n)+card('Kraftstoffausgaben',x.events&&x.invalidPurchase===0?eur(x.c):'–')+'</div><small>Verbrauch nur aus vollständigen Volltankintervallen; Einordnung nach Ende des Intervalls. Gemischt oder fehlende Angaben bleiben getrennt. Keine Ableitung von Betriebsstunden aus Kilometern.</small>'+
- '<div class="quadGrid975">'+quadBars975('Straße / Gelände',compare,['Straße','Gelände',quadMixed975,quadUnknown975])+quadBars975('Geländeschwierigkeit',terrain,[...Object.values(quadTerrain975),'Straße (nicht zutreffend)',quadMixed975,quadUnknown975])+quadBars975('Streckenprofil',route,[...Object.values(quadRoute975),quadMixed975,quadUnknown975])+quadBars975('Fahrweise',style,[...Object.values(quadStyle975),quadMixed975,quadUnknown975])+'</div>'+
+ body.innerHTML=offroadPanel987(fleet,entries,s.from,s.to,vid)+'<div class="grid quadKpis975">'+card('Ø Verbrauch',x.km?num(x.q/x.km/10,2)+' l/100 km':'–')+card('Ausgewertete Strecke',x.n?num(x.km,0)+' km':'–')+card('Volltankintervalle',x.n)+card('Kraftstoffausgaben',x.events&&x.invalidPurchase===0?eur(x.c):'–')+'</div><small>Verbrauch nur aus vollständigen Volltankintervallen; Einordnung nach Ende des Intervalls. Gemischt oder fehlende Angaben bleiben getrennt. Keine Ableitung von Betriebsstunden aus Kilometern.</small>'+
+ '<div class="quadGrid975">'+quadBars975('Bisheriges Streckenprofil: Straße / Gelände',compare,['Straße','Gelände',quadMixed975,quadUnknown975])+quadBars975('Geländeschwierigkeit',terrain,[...Object.values(quadTerrain975),'Straße (nicht zutreffend)',quadMixed975,quadUnknown975])+quadBars975('Streckenprofil',route,[...Object.values(quadRoute975),quadMixed975,quadUnknown975])+quadBars975('Fahrweise',style,[...Object.values(quadStyle975),quadMixed975,quadUnknown975])+'</div>'+
  '<details class="box quadSection975"><summary>Bereifung und Volltankintervalle</summary>'+quadBars975('Bereifung',tires,[...Object.values(quadTires975),quadMixed975,quadUnknown975])+(intervals.length?quadTable975(['Von','Bis','km','Verbrauch l','l/100 km'],intervals.slice(-100).reverse().map(i=>[i.from,i.to,num(i.km,0),num(i.ml/1000,1),num(i.ml/i.km/10,2)])):'<p>Keine vollständigen Intervalle.</p>')+(intervals.length>100?'<small>Letzte 100 Intervalle.</small>':'')+'<small>'+result.issues.length+' Prüfhinweise · '+result.open+' offene Tankvorgänge · '+result.unanchored+' Teilbetankungen ohne Start-Volltank</small></details>'+
  '<section class="box quadSection975"><div class="row spread"><h2>Kanisterbestand</h2><b class="value accent">'+(validStock&&stock.items.length?num(stock.items.reduce((n,g)=>n+g.end,0)/1000,1)+' l':'–')+'</b></div><small>Bestand '+(s.to?'bis '+esc(s.to):'aus der gesamten Historie')+' · getrennt je Kraftstoff. Bestandskorrekturen sind keine Käufe oder Tankungen.</small>'+
  (stock.items.length?quadTable975(['Kraftstoff','Anfang l','Zugang l','Entnahme l','Korrekturen l','Bestand l'],stock.items.map(g=>[g.name,num(g.start/1000,1),num(g.bought/1000,1),num(g.used/1000,1),num(g.correction/1000,1),g.bad?'Prüfen':num(g.end/1000,1)])):'<p class="muted">Keine Kanisterbuchungen vorhanden.</p>')+
@@ -2583,6 +2588,55 @@ function openDialog(title,body,save){
  modal.showModal()
 }
 let submit
+function offroadPanel987(fleet,entries,from,to,vehicle){
+ if(!eligibleOffroad987(fleet).some(([id])=>!vehicle||id===vehicle))return ''
+ const x=usage987(fleet,entries,from,to,vehicle,date960),total=x.road+x.terrain+x.unknown
+ const parts=[['Straße',x.road,'road'],['Gelände',x.terrain,'terrain'],['Ohne Angabe',x.unknown,'unknown']]
+ const labels=['0 % · Straße','Über 0–25 % Gelände','Über 25–75 % Gelände','Über 75 bis unter 100 % Gelände','100 % · Gelände']
+ return '<section class="box statBox960"><h2>Fahrprofil Offroad &amp; Motorlaufzeit</h2>'+ (total?'<div class="usageBar987" role="img" aria-label="'+esc(parts.map(([name,km])=>name+' '+num(km/total*100,1)+' %').join(', '))+'">'+parts.map(([name,km,cls])=>'<span class="'+cls+'" style="width:'+km/total*100+'%"></span>').join('')+'</div>':'<p>Keine auswertbare Strecke.</p>')+
+ '<div class="usageGrid987">'+parts.map(([name,km])=>'<div><small>'+name+'</small><b>'+num(km,1)+' km'+(total?' · '+num(km/total*100,1)+' %':'')+'</b></div>').join('')+'</div>'+
+ '<div class="usageGrid987"><div><small>Erfasste Motorlaufzeit</small><b>'+(x.minutes?num(x.minutes/60,2)+' h':'–')+'</b></div><div><small>Ø Verbrauch</small><b>'+(x.hmin?num(x.hml*60/x.hmin/1000,2)+' l/h':'–')+'</b></div><div><small>Ø Kraftstoffkosten</small><b>'+(x.cmin?num(x.cents*60/x.cmin/100,2)+' €/h':'–')+'</b></div></div>'+
+ '<small>'+x.hcount+' Volltankintervalle mit vollständiger Motorlaufzeit. Ohne Angabe bleibt unbekannt; Verbrauch und Kosten beziehen sich auf ganze Intervalle.</small>'+
+ '<h3>Verbrauch nach Geländeanteil</h3>'+ (x.buckets.some(b=>b.count)?quadTable975(['Geländeanteil','Ø l/100 km','Strecke km','Intervalle'],x.buckets.flatMap((b,i)=>b.count?[[labels[i],num(b.ml/b.km/10,2),num(b.km,1),b.count]]:[])):'<p>Noch keine vollständigen Intervalle mit Geländeanteil.</p>')+'</section>'
+}
+function percentEditor987(name,value,label,terrain=null){
+ const fill=name==='offroadPercent'
+ return '<fieldset class="wide offroadEditor987 profile988" data-percent987="'+name+'"><legend>'+label+'</legend>'+
+ '<input name="'+name+'" type="hidden" value="'+esc(value??'')+'">'+
+ '<div class="profileHeads988"><span class="profileRoad988">Straße</span><div class="profileTerrain988">'+
+ (fill?'<span data-terrainlabel988 hidden>Gelände</span><select name="terrain" aria-label="Geländeschwierigkeit">'+[['','Gelände · Auswahl'],...Object.entries(quadTerrain975).map(([k,t])=>[k,'Gelände · '+t])].map(([k,t])=>option(k,t,terrain||'')).join('')+'</select>':'<span>Gelände</span>')+
+ '</div><strong data-road988 class="profileRoad988">–</strong><strong data-trail988 class="profileTerrain988">–</strong></div>'+
+ '<div class="profileBar988" aria-hidden="true"><span data-roadbar988></span><span data-trailbar988></span></div>'+
+ '<input type="range" min="0" max="100" step="5" aria-label="Geländeanteil in Prozent" value="'+esc(value??50)+'">'+
+ '<div class="profileTicks989" aria-hidden="true">'+Array.from({length:21},(_,i)=>'<span'+(i%5===0?' class="major989"':'')+'></span>').join('')+'</div><small class="usageRoad987" aria-live="polite"></small><div class="profileLinks988"><button type="button" data-pct987="" hidden>Keine Angabe</button><button type="button" data-default987 hidden>Fahrzeugvorgabe</button></div></fieldset>'
+}
+function setupPercent987(name,active,preferred){
+ const el=form.querySelector('[data-percent987="'+name+'"]');if(!el)return
+ const input=form.elements[name],range=el.querySelector('[type=range]'),def=el.querySelector('[data-default987]'),clear=el.querySelector('[data-pct987]'),terrain=el.querySelector('[name=terrain]')
+ const refresh=()=>{
+  const visible=active(),v=profileDisplay988(input.value,terrain?.value??null,!!terrain)
+  el.hidden=!visible;input.disabled=!visible;range.disabled=!visible||!writable
+  if(terrain){terrain.hidden=v.zero;terrain.disabled=!visible||v.zero||!writable;el.querySelector('[data-terrainlabel988]').hidden=!v.zero}
+  const p=preferred();def.hidden=!writable||p==null||String(p)===input.value;def.textContent='Vorgabe '+(p??'')+' %'
+  clear.hidden=!writable||v.unknown
+  el.querySelector('[data-road988]').textContent=v.road
+  el.querySelector('[data-trail988]').textContent=v.trail
+  el.querySelector('[data-roadbar988]').style.width=v.roadWidth+'%'
+  el.querySelector('[data-trailbar988]').style.width=v.trailWidth+'%'
+  el.style.setProperty('--profile-terrain',v.color)
+  el.querySelector('.usageRoad987').textContent=v.hint
+  if(!v.unknown)range.value=input.value
+ }
+ const setValue=value=>{input.value=value??'';if(terrain&&input.value==='0')terrain.value='';refresh()}
+ range.oninput=()=>{if(writable)setValue(range.value)}
+ // The unknown state can also be explicitly set to the current slider point.
+ range.onchange=()=>{if(writable)setValue(range.value)}
+ range.addEventListener('click',()=>{if(writable&&input.value==='')setValue(range.value)})
+ terrain?.addEventListener('change',refresh)
+ clear.onclick=()=>{if(writable)setValue('')}
+ def.onclick=()=>{if(writable)setValue(preferred())}
+ refresh();return refresh
+}
 function edit(key){
  const isCar=key[0]==='v',old=rows[key],v=old||{},locked=old&&(Number(v.reserveMl||0)!==0||v.balanceOnly)
  const mediaKey=isCar?'photo':'receipt',pic=v[mediaKey]
@@ -2591,8 +2645,8 @@ function edit(key){
  let chosenStation970=null
  let body=''
  if(isCar){
-  body=field('name','Fahrzeugname',v.name,'text','required maxlength="100"')+fuelSelector978(old?v.fuelType:'Super E5',false)+yn('offroad','Gelände',v.offroad)+yn('canister','Kanister',v.canister)+field('note','Notiz',v.vehicleNote,'text','maxlength="2000"')+'<label>Status'+list('archived',[['0',v.archived?'Wiederherstellen':'Aktiv'],['1',v.archived?'Archiviert':'Archivieren']],v.archived?'1':'0')+'</label>'
-  body+=field('capacity','Tankinhalt (l)',v.capacityMl==null?'':v.capacityMl/1000,'number','min="0.001" max="10000" step="0.001"')+field('warning','Reservewarnung (l)',v.warningMl==null?'':v.warningMl/1000,'number','min="0" max="10000" step="0.001"')+field('startKm','Start-Kilometerstand',v.startKm??'','number','min="0" max="99999999" step="1"')+field('startAt','Startdatum und Uhrzeit',v.startAt==null?'':day(v.startAt),'datetime-local')
+  body=field('name','Fahrzeugname',v.name,'text','required maxlength="100"')+fuelSelector978(old?v.fuelType:'Super E5',false)+yn('offroad','Fahrprofil Offroad',v.offroad)+yn('canister','Kanister',v.canister)+field('note','Notiz',v.vehicleNote,'text','maxlength="2000"')+'<label>Status'+list('archived',[['0',v.archived?'Wiederherstellen':'Aktiv'],['1',v.archived?'Archiviert':'Archivieren']],v.archived?'1':'0')+'</label>'
+  body+=percentEditor987('defaultOffroadPercent',v.defaultOffroadPercent,'Standard-Fahrprofil Offroad (optional)')+field('capacity','Tankvolumen (l)',v.capacityMl==null?'':v.capacityMl/1000,'number','min="0.001" max="10000" step="0.001"')+field('warning','Reservewarnung (l)',v.warningMl==null?'':v.warningMl/1000,'number','min="0" max="10000" step="0.001"')+field('startKm','Start-Kilometerstand',v.startKm??'','number','min="0" max="99999999" step="1"')+field('startAt','Startdatum und Uhrzeit',v.startAt==null?'':day(v.startAt),'datetime-local')
  }else{
   body=(locked?'<div class="wide">'+esc(rows[v.vehicleId].name)+' · '+esc(v.fuelType)+'</div>':'<label class="wide">Fahrzeug'+list('vehicle',cars().filter(([k,x])=>!x.archived||k===v.vehicleId).map(([k,x])=>[k,x.name]),v.vehicleId||defaultCar)+'</label>')
   if(locked)body+='<div class="wide muted">Kanisterbuchung · '+num(v.litersMilli/1000,1)+' l · '+eur(+v.totalCents)+'<br>Menge und Bestandsdaten bitte am Handy ändern.</div>'
@@ -2600,7 +2654,8 @@ function edit(key){
   if(!v.balanceOnly&&!(Number(v.reserveMl)>0&&Number(v.reserveMl)===Number(v.litersMilli))){
    const opts=(name,label,options,value)=>'<label>'+label+list(name,[['','Keine Angabe'],...Object.entries(options)],value||'')+'</label>'
    const t=v.trip||{},sw={on:'An',off:'Aus'}
-   body+=opts('terrain','Gelände',quadTerrain975,v.terrain)+opts('route','Streckenprofil',quadRoute975,t.route)+opts('style','Fahrstil',quadStyle975,t.style)+opts('tires','Reifen',quadTires975,t.tires)+opts('ac','Klimaanlage',sw,t.ac)+opts('trailer','Anhänger',sw,t.trailer)+opts('heater','Heizung',sw,t.heater)
+   body+=percentEditor987('offroadPercent',v.offroadPercent,'Fahrprofil Offroad · seit der letzten Tankung',v.terrain)+'<div class="wide" id="hours987">'+field('engineHours','Motorlaufzeit seit letzter Tankung (h)',v.engineMinutes==null?'':(Number(v.engineMinutes)/60).toFixed(2),'number','min="0.01" max="10000" step="0.01"')+'</div>'
+   body+=opts('route','Streckenprofil',quadRoute975,t.route)+opts('style','Fahrstil',quadStyle975,t.style)+opts('tires','Reifen',quadTires975,t.tires)+opts('ac','Klimaanlage',sw,t.ac)+opts('trailer','Anhänger',sw,t.trailer)+opts('heater','Heizung',sw,t.heater)
    for(const [name,label,min,max] of [['temp','Temperatur (°C)',-100,100],['consumption','Bordcomputer (l/100 km)',0,999.9],['speed','Ø Geschwindigkeit (km/h)',0,500]])body+=field(name,label,t[name]==null?'':Number(t[name])/10,'number','min="'+min+'" max="'+max+'" step="0.1"')
    body+='<label class="wide">Fahrtnotiz<textarea name="tripNote" maxlength="2000" rows="2">'+esc(t.note??'')+'</textarea></label>'
   }
@@ -2615,6 +2670,14 @@ function edit(key){
  body+='<label class="wide">'+(isCar?'Fahrzeugfoto':'Beleg')+' · JPG, PNG, WebP bis 10 MB<input type="file" name="file" accept="image/jpeg,image/png,image/webp"></label>'
  openDialog((isCar?'Fahrzeug':'Tankung')+(old?' bearbeiten':' hinzufügen'),body,true)
  const fuel=setupFuel978()
+ if(isCar){const update=setupPercent987('defaultOffroadPercent',()=>form.elements.offroad.value==='1',()=>null);form.elements.offroad.addEventListener('change',update)}
+ else if(form.elements.offroadPercent){
+  const current=()=>rows[locked?v.vehicleId:form.elements.vehicle.value]
+  const active=()=>current()?.offroad===true||v.offroadPercent!=null||v.engineMinutes!=null||v.terrain!=null
+  const update=setupPercent987('offroadPercent',active,()=>current()?.defaultOffroadPercent??null)
+  const hours=()=>{update();form.querySelector('#hours987').hidden=!active();form.elements.engineHours.disabled=!active()}
+  form.elements.vehicle?.addEventListener('change',hours);hours()
+ }
  if(!isCar&&!locked&&!old){let last=rows[defaultCar]?.fuelType??'';form.elements.vehicle.onchange=()=>{if(fuel&&!fuel.isCustom()&&fuel.value()===last)fuel.set(rows[form.elements.vehicle.value]?.fuelType??'');last=rows[form.elements.vehicle.value]?.fuelType??''}}
  if(form.querySelector('[name=stationPick970]'))form.querySelector('[name=stationPick970]').onchange=e=>{
   chosenStation970=e.target.value===''?null:history970[Number(e.target.value)]
@@ -2660,6 +2723,7 @@ function edit(key){
     if(a.warning!==''&&(a.capacity===''||+a.warning>=+a.capacity))err('Reservewarnung muss kleiner als der Tankinhalt sein.')
    const optional=(k,f)=>a[k]===''?null:String(f(+a[k]))
    Object.assign(obj,{capacityMl:optional('capacity',x=>Math.round(x*1000)),warningMl:optional('warning',x=>Math.round(x*1000)),startKm:optional('startKm',x=>x),startAt:a.startAt?(v.startAt!=null&&day(v.startAt)===a.startAt?v.startAt:String(+new Date(a.startAt))):null})
+  if(a.defaultOffroadPercent!==undefined){if(a.defaultOffroadPercent==='')delete obj.defaultOffroadPercent;else if(optionalInt987(a.defaultOffroadPercent,0,100)!==null)obj.defaultOffroadPercent=a.defaultOffroadPercent;else err('Geländeanteil prüfen.')}
   Object.assign(obj,{name:a.name.trim(),fuelType:a.fuel,offroad:a.offroad==='1',canister:a.canister==='1',archived:a.archived==='1',vehicleNote:a.note.trim()||null})
   }else{
    obj=old?{...v}:{vehicleId:a.vehicle,timestamp:'',odometerKm:'',litersMilli:'',totalCents:'',balanceOnly:false,terrain:null,reserveMl:'0',fullTank:false,missingBefore:false,stationName:null,stationLatitude:null,stationLongitude:null,receipt:null,unitPriceMilli:null,fuelType:rows[a.vehicle].fuelType,stationStreet:null,stationPostalCode:null,stationCity:null,trip:null}
@@ -2671,7 +2735,10 @@ function edit(key){
     if(!rows[a.vehicle]||a.vehicle[0]!=='v')err('Fahrzeug prüfen.')
     Object.assign(obj,{vehicleId:a.vehicle,fuelType:a.fuel||null,timestamp:stamp,odometerKm:String(+a.km),litersMilli,totalCents,fullTank:a.full==='1',missingBefore:a.gap==='1'})
    }
-   if(a.terrain!==undefined){obj.terrain=a.terrain||null;const t={...v.trip};for(const k of ['route','style','tires','ac','trailer','heater'])t[k]=a[k]||null;for(const k of ['temp','consumption','speed'])t[k]=a[k]===''?null:String(Math.round(+a[k]*10));t.note=a.tripNote.trim()||null;obj.trip=Object.values(t).some(x=>x!=null)?t:null}
+   if(a.terrain!==undefined)obj.terrain=a.terrain||null
+   if(a.route!==undefined){const t={...v.trip};for(const k of ['route','style','tires','ac','trailer','heater'])t[k]=a[k]||null;for(const k of ['temp','consumption','speed'])t[k]=a[k]===''?null:String(Math.round(+a[k]*10));t.note=a.tripNote.trim()||null;obj.trip=Object.values(t).some(x=>x!=null)?t:null}
+   if(a.offroadPercent!==undefined){if(a.offroadPercent==='')delete obj.offroadPercent;else if(optionalInt987(a.offroadPercent,0,100)!==null)obj.offroadPercent=a.offroadPercent;else err('Geländeanteil prüfen.');if(a.offroadPercent==='0')obj.terrain=null}
+   if(a.engineHours!==undefined){if(a.engineHours==='')delete obj.engineMinutes;else{const m=Math.round(Number(a.engineHours)*60);if(!Number.isSafeInteger(m)||m<1||m>600000)err('Motorlaufzeit prüfen.');obj.engineMinutes=String(m)}}
    if(!(Number(v.reserveMl)<0)){
     for(const [key,value] of [['stationName',a.station],['stationStreet',a.street],['stationPostalCode',a.postal],['stationCity',a.city]])obj[key]=value.trim()||null
     if(old&&['stationName','stationStreet','stationPostalCode','stationCity'].some(k=>text970(obj[k])!==text970(v[k]))){obj.stationLatitude=null;obj.stationLongitude=null}
@@ -2730,7 +2797,7 @@ function about984(){
  const logo984=root.dataset.foxLogo?'<img class="aboutLogo984" src="'+esc(root.dataset.foxLogo)+'" alt="">':logo
  const phone984=root.dataset.androidPreview?'<figure class="phonePreview984"><img loading="lazy" src="'+esc(root.dataset.androidPreview)+'" alt="Illustrative Android-Tankbuchansicht mit Beispieldaten"><figcaption>Android-Illustration · Beispieldaten</figcaption></figure>':''
  const web984=root.dataset.preview?'<details class="aboutWeb984"><summary>Web-App ansehen</summary><figure><img loading="lazy" src="'+esc(root.dataset.preview)+'" alt="Web-Übersicht mit Beispieldaten"><figcaption>Web-Übersicht · Beispieldaten</figcaption></figure></details>':''
- return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.8.6 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
+ return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.8.9 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
 }
 $('#settings').onclick=()=>{
  const fields='<div class="wide settingsGroup976"><h3>Darstellung</h3></div><label class="wide">Design'+list('design979',themes.map((name,i)=>[String(i),name]),theme979).replace('aria-label="design979"','aria-label="Design"')+'</label><div class="wide settingsGroup976"><h3>Synchronisation</h3></div>'+field('folder','Synchronisationsordner',folder,'text','required')+
@@ -2851,7 +2918,7 @@ root.dataset.skin=theme979
 
 const info=document.createElement('small')
 $('.logo').append(info)
-info.textContent='9.8.6'
+info.textContent='9.8.9'
 
 document.addEventListener("visibilitychange",()=>{if(ready&&!document.hidden){const s=supportVisit982();if(s&&!s.hidden&&s.days>=20&&supportDay982()>=s.until&&(tab===0||tab===4)&&!modal.open&&!view.querySelector(".support982"))render()}})
 function idle(){
