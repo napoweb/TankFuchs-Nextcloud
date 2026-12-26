@@ -273,7 +273,7 @@ function syncPanel(){
  const {failure,last,count,recent,scan}=diag
  const good=!demo&&cloudVerified976&&last&&!failure
  const title=demo?'Demo':failure?'Abgleich fehlgeschlagen':good?'Nextcloud erreichbar':ready?'Lokale Vorschau · noch nicht geprüft':'Noch nicht geprüft'
- const report={version:'9.8.9',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
+ const report={version:'9.9.0',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
   fehler:failure||null,stand:head.slice(0,12),fahrzeuge:vehicles,tankbuch:entries,belege:receipts,
   fahrzeugfotos:photos,bilddateien:refs.size,bildpruefung:scan,anzahlStaende:count,verlauf:recent}
  const metrics=ready?[['Fahrzeuge',vehicles],['Tankbucheinträge',entries],['Belege',receipts]]:[]
@@ -360,6 +360,30 @@ async function immutable(name,b,h){
  const res=await request(name,b)
  if(!res.ok&&res.status!==412)err('Upload fehlgeschlagen (HTTP '+res.status+').')
  await read(name,h)
+}
+// A user-confirmed vehicle deletion is one atomic revision, including every child.
+async function deleteFamily990(key,expectedHead,expectedFolder){
+ if(!writable||!cloudWriteAllowed976()||folder!==expectedFolder||head!==expectedHead||!key.startsWith('v')||!rows[key])err('Stand geändert. Bitte aktualisieren.')
+ const refs=[key,...Object.keys(rows).filter(id=>id.startsWith('f')&&rows[id].vehicleId===key)]
+ const changes=Object.fromEntries(refs.map(id=>[id,null]))
+ if(!demo){
+  const [h,t]=await pointer()
+  if(h!==head||t!==tag)err('Inzwischen geändert. Bitte aktualisieren.')
+  const bytes=enc(JSON.stringify({format:1,parent:head,changes,confirmedDeletes:refs}))
+  if(bytes.length>8*mb)err('Zu viele Einträge in einer Änderung.')
+  const id=await hash(bytes)
+  await immutable('r-'+id+'.bin',bytes,id)
+  const response=await request('head.bin',enc(id),tag)
+  if(response.status===412)err('Parallel geändert. Bitte aktualisieren.')
+  if(!response.ok)err('Speicherfehler HTTP '+response.status+'. Bitte aktualisieren.')
+  const [actual,newTag]=await pointer()
+  if(actual!==id)err('Stand geändert. Bitte aktualisieren.')
+  head=actual;tag=newTag;rememberRevision(1,[recordRevision(actual,changes)],true)
+ }
+ for(const ref of refs)delete rows[ref]
+ if(car===key)car=''
+ modal.close();render();void persistCache976()
+ message('Fahrzeug und '+(refs.length-1)+' Tankbucheinträge gelöscht. Sync-Historie bleibt erhalten.')
 }
 async function write(key,obj,media){
  if(!writable)err('Lesemodus aktiv. Zum Speichern zuerst Bearbeiten aktivieren.')
@@ -2667,8 +2691,17 @@ function edit(key){
  if(pic&&!isCar)body+='<img class="wide receipt" alt="Bild" id="preview">'+yn('remove','Bild entfernen',false)
  if(isCar&&pic)body+=yn('remove','Foto entfernen',false)
  if(isCar&&old)body+='<small class="wide">Archivierte Fahrzeuge bleiben mit allen Tankungen im Archiv. Du kannst sie dort jederzeit wiederherstellen.</small>'
+ if(isCar&&old&&writable)body+='<button type="button" class="wide deleteFamily990" id="deleteFamily990">Fahrzeug und Tankbucheinträge löschen</button>'
+
  body+='<label class="wide">'+(isCar?'Fahrzeugfoto':'Beleg')+' · JPG, PNG, WebP bis 10 MB<input type="file" name="file" accept="image/jpeg,image/png,image/webp"></label>'
  openDialog((isCar?'Fahrzeug':'Tankung')+(old?' bearbeiten':' hinzufügen'),body,true)
+ const deleteButton=form.querySelector('#deleteFamily990')
+ if(deleteButton){
+  const expectedHead=head,expectedFolder=folder
+  deleteButton.onclick=()=>{const count=Object.keys(rows).filter(id=>id.startsWith('f')&&rows[id].vehicleId===key).length
+   if(confirm('„'+v.name+'“ und '+count+' zugehörige Tankbucheinträge wirklich löschen? Die Sync-Historie bleibt erhalten.'))run(()=>deleteFamily990(key,expectedHead,expectedFolder))}
+ }
+
  const fuel=setupFuel978()
  if(isCar){const update=setupPercent987('defaultOffroadPercent',()=>form.elements.offroad.value==='1',()=>null);form.elements.offroad.addEventListener('change',update)}
  else if(form.elements.offroadPercent){
@@ -2797,7 +2830,7 @@ function about984(){
  const logo984=root.dataset.foxLogo?'<img class="aboutLogo984" src="'+esc(root.dataset.foxLogo)+'" alt="">':logo
  const phone984=root.dataset.androidPreview?'<figure class="phonePreview984"><img loading="lazy" src="'+esc(root.dataset.androidPreview)+'" alt="Illustrative Android-Tankbuchansicht mit Beispieldaten"><figcaption>Android-Illustration · Beispieldaten</figcaption></figure>':''
  const web984=root.dataset.preview?'<details class="aboutWeb984"><summary>Web-App ansehen</summary><figure><img loading="lazy" src="'+esc(root.dataset.preview)+'" alt="Web-Übersicht mit Beispieldaten"><figcaption>Web-Übersicht · Beispieldaten</figcaption></figure></details>':''
- return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.8.9 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
+ return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.9.0 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
 }
 $('#settings').onclick=()=>{
  const fields='<div class="wide settingsGroup976"><h3>Darstellung</h3></div><label class="wide">Design'+list('design979',themes.map((name,i)=>[String(i),name]),theme979).replace('aria-label="design979"','aria-label="Design"')+'</label><div class="wide settingsGroup976"><h3>Synchronisation</h3></div>'+field('folder','Synchronisationsordner',folder,'text','required')+
@@ -2918,7 +2951,7 @@ root.dataset.skin=theme979
 
 const info=document.createElement('small')
 $('.logo').append(info)
-info.textContent='9.8.9'
+info.textContent='9.9.0'
 
 document.addEventListener("visibilitychange",()=>{if(ready&&!document.hidden){const s=supportVisit982();if(s&&!s.hidden&&s.days>=20&&supportDay982()>=s.until&&(tab===0||tab===4)&&!modal.open&&!view.querySelector(".support982"))render()}})
 function idle(){

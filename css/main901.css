@@ -877,3 +877,9 @@
 #tf9 .profile988 .profileTicks989{display:flex;justify-content:space-between;align-items:flex-start;margin:-7px 8px 8px;height:7px;pointer-events:none}
 #tf9 .profile988 .profileTicks989 span{width:1px;height:4px;background:var(--m);opacity:.65}
 #tf9 .profile988 .profileTicks989 .major989{height:7px;opacity:1}
+
+/* Override Nextcloud table hover/striping inside the TankFuchs theme. */
+#tf9 table tbody tr,#tf9 table tbody tr>td{background:transparent!important;color:var(--t)!important}
+#tf9 table tbody tr:hover,#tf9 table tbody tr:focus-within,#tf9 table tbody tr[aria-selected="true"],#tf9 table tbody tr.active,#tf9 table tbody tr.selected{background:color-mix(in srgb,var(--a) 18%,var(--p))!important;color:var(--t)!important}
+#tf9 table tbody tr:hover>td,#tf9 table tbody tr:focus-within>td,#tf9 table tbody tr[aria-selected="true"]>td,#tf9 table tbody tr.active>td,#tf9 table tbody tr.selected>td{background:transparent!important;color:var(--t)!important}
+#tf9 .deleteFamily990{color:#ef9c9b;border-color:#ad6464}
