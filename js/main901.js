@@ -271,7 +271,7 @@ function syncPanel(){
  const {failure,last,count,recent,scan}=diag
  const good=!demo&&cloudVerified976&&last&&!failure
  const title=demo?'Demo':failure?'Abgleich fehlgeschlagen':good?'Nextcloud erreichbar':ready?'Lokale Vorschau · noch nicht geprüft':'Noch nicht geprüft'
- const report={version:'9.8.5',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
+ const report={version:'9.8.6',erstellt:new Date().toISOString(),status:title,letzteErfolgreichePruefung:last||null,
   fehler:failure||null,stand:head.slice(0,12),fahrzeuge:vehicles,tankbuch:entries,belege:receipts,
   fahrzeugfotos:photos,bilddateien:refs.size,bildpruefung:scan,anzahlStaende:count,verlauf:recent}
  const metrics=ready?[['Fahrzeuge',vehicles],['Tankbucheinträge',entries],['Belege',receipts]]:[]
@@ -480,6 +480,20 @@ const kpi=(title,val,c='')=>'<div class="box kpi"><small>'+title+'</small><stron
 
 
 let pick913='',back913=false
+// Shared vehicle selection. The quad journal requires one concrete vehicle.
+function vehicleRail986(fleet,selected=car,allowAll=true){
+ const options=allowAll?[['',{name:'Alle Fahrzeuge'}],...fleet]:fleet
+ return '<div class="rail vehicleRail986" role="group" aria-label="Fahrzeugauswahl">'+options.map(([id,v])=>'<button type="button" data-vehicle986="'+esc(id)+'" aria-pressed="'+String(id===selected)+'">'+(v.photo?'<img alt="" data-image="'+esc(v.photo)+'">':'')+'<span>'+esc(v.name+(v.archived?' · Archiv':''))+'</span></button>').join('')+'</div>'
+}
+function selectVehicle986(id){
+ car=id
+ if(tab===7)quadState975.vehicle=id
+ if(tab===2&&id&&garageFilter!=='all')garageFilter=rows[id]?.archived?'archive':'active'
+ if(tab===6){stationState970.vehicle=id;saveStationPref970()}
+ render()
+ const button=view.querySelector('[data-vehicle986][aria-pressed=true]')
+ button?.focus({preventScroll:true})
+}
 
 
 
@@ -521,6 +535,7 @@ root.addEventListener('click',e=>{
 
   pick913=pick913===b.dataset.pick?
    '':b.dataset.pick
+  car=pick913
 
   const y=root.scrollTop
 
@@ -629,7 +644,8 @@ let garageFilter='active'
 function garage(fleet,entries){
  const active=fleet.filter(([,v])=>!v.archived).length
  const tabs=[['active','Aktiv',active],['archive','Archiv',fleet.length-active],['all','Alle',fleet.length]]
- const visible=fleet.filter(([,v])=>garageFilter==='all'||!!v.archived===(garageFilter==='archive'))
+ if(car&&garageFilter!=='all')garageFilter=rows[car]?.archived?'archive':'active'
+ const visible=fleet.filter(([id,v])=>(!car||id===car)&&(garageFilter==='all'||!!v.archived===(garageFilter==='archive')))
  const cards=visible.map(([key,v])=>{
   const id=esc(key)
   const {all,odo,ml,km,cost}=vehicleMetrics(key,v,entries)
@@ -651,7 +667,7 @@ function garage(fleet,entries){
    </div>
   </article>`
  }).join('')
- return '<div class="row space tabs920">'+tabs.map(([k,label,n])=>`<button data-garage="${k}" aria-pressed="${garageFilter===k}">${label} · ${n}</button>`).join('')+
+ return vehicleRail986(fleet)+'<div class="row space tabs920">'+tabs.map(([k,label,n])=>`<button data-garage="${k}" aria-pressed="${garageFilter===k}">${label} · ${n}</button>`).join('')+
  '</div><div class="grid garage920">'+(cards||'<p>Keine Fahrzeuge in dieser Auswahl.</p>')+'</div>'
 }
 // Mask edits are confined to the browser. The original decoded pixels remain
@@ -848,9 +864,7 @@ function vehiclePhoto(pic){
 function dashboard(fleet,entries){
  const drive981=driving981(fleet,entries)
 
- if(!fleet.some(([id,v])=>
-  id===pick913&&!v.archived
- ))pick913=''
+ pick913=fleet.some(([id,v])=>id===car&&!v.archived)?car:''
 
 
 
@@ -966,7 +980,7 @@ try{
  if(typeof saved.period==='string')pro.period=saved.period
  if(['all','30','365','month','prevmonth','quarter','year','prevyear','custom'].includes(saved.preset))pro.preset=saved.preset
 }catch{}
-let classic=false,restored960=false
+let classic=false
 const labels960=['Zeitraum','Kosten €','Verbrauch l/100 km','Preis €/l','Gekauft l','Strecke km','Käufe','Volltankintervalle']
 const unit960=['','€','l/100 km','€/l','l','km','']
 const precision960=[0,2,1,3,1,0,0,0]
@@ -1130,7 +1144,6 @@ function budget960(entries,car){
 }
 function stats910(){
  const fleet=cars(),entries=fills()
- if(!restored960){if(!car&&rows[pro.vehicle])car=pro.vehicle;restored960=true}
  if(pro.preset!=='custom')[pro.from,pro.to]=range960(pro.preset)
  saveStats960()
  const invalid=pro.from&&pro.to&&pro.from>pro.to
@@ -1141,11 +1154,11 @@ function stats910(){
  const input=(key,title)=>'<label>'+title+'<input type="date" id="'+key+'" value="'+esc(pro[key])+'"></label>'
  view.innerHTML=`
  <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button></div></div>
- <div class="statsFilters960">${select('Auto91','Fahrzeug',[['','Alle Fahrzeuge'],...fleet.map(([k,v])=>[k,v.name])],car)}${input('from','Von')}${input('to','Bis')}${select('preset960','Zeitraum',[['custom','Benutzerdefiniert'],...presets],pro.preset)}</div>
+ ${vehicleRail986(fleet)}
+ <div class="statsFilters960 vehicleDates986">${input('from','Von')}${input('to','Bis')}${select('preset960','Zeitraum',[['custom','Benutzerdefiniert'],...presets],pro.preset)}</div>
  <div class="row presets960">${presets.filter(([k])=>['30','month','year','all'].includes(k)).map(([k,t])=>`<button data-preset960="${k}" aria-pressed="${pro.preset===k}">${t}</button>`).join('')}</div>
  <div id="statsBody960"></div>`
  $('#basic91').onclick=()=>{classic=true;render()}
- $('[name=Auto91]').onchange=e=>{car=e.target.value;render()}
  $('[name=preset960]').onchange=e=>{pro.preset=e.target.value;render()}
  for(const k of ['from','to'])$('#'+k).onchange=e=>{pro[k]=e.target.value;pro.preset='custom';render()}
  view.querySelectorAll('[data-preset960]').forEach(b=>b.onclick=()=>{pro.preset=b.dataset.preset960;render()})
@@ -1402,8 +1415,8 @@ function receiptPage(fleet,entries){
  <div class="row spread"><h1>Belege</h1><div class="row tabs920">
  <button data-layout="grid" aria-pressed="${!compact}">Galerie</button>
  <button data-layout="list" aria-pressed="${compact}">Liste</button></div></div>
+ ${vehicleRail986(fleet)}
  <div class="filters filters950">
- <label>Fahrzeug${list('Belegfahrzeug',[['','Alle Fahrzeuge'],...fleet.map(([k,v])=>[k,v.name+(v.archived?' · Archiv':'')])],car)}</label>
  <label>Tankstelle / Ort<input id="station930" type="search" aria-label="Tankstelle oder Ort" placeholder="Suchen …" value="${esc(term)}"></label>
  <label>Von<input id="from930" type="date" value="${esc(from)}"></label>
  <label>Bis<input id="to930" type="date" value="${esc(to)}"></label>
@@ -1431,7 +1444,6 @@ function receiptPage(fleet,entries){
  $('#all950').onclick=()=>{for(const [id] of visible)selected950.add(id);view.querySelectorAll('[data-select950]').forEach(b=>b.checked=true);updateSelection()}
  $('#none950').onclick=()=>{selected950.clear();view.querySelectorAll('[data-select950]').forEach(b=>b.checked=false);updateSelection()}
  $('#zip950').onclick=()=>run(()=>downloadZip950(visible.filter(([id])=>selected950.has(id)))).finally(updateSelection)
- $('[name=Belegfahrzeug]').onchange=e=>{car=e.target.value;render()}
  for(const [name,key] of [['Belegzeitraum','period'],['Belegstatus','kind'],['Belegsortierung','sort']])$('[name='+name+']').onchange=e=>{receipts[key]=e.target.value;render()}
  for(const key of ['from','to'])$('#'+key+'930').onchange=e=>{receipts[key]=e.target.value;render()}
  $('#reset930').onclick=()=>{car=receipts.term=receipts.from=receipts.to=receipts.period='';receipts.kind='with';receipts.sort='date-desc';selected950.clear();render()}
@@ -2025,7 +2037,7 @@ function updateHistory974(g){
 function station970(fleet,entries){
  const s=stationState970
  const {pref,values:favorites}=stationFavorites970()
- if(s.vehicle&&!rows[s.vehicle])s.vehicle=''
+ s.vehicle=car
  const fuels=[...new Set(entries.filter(([,f])=>+f.reserveMl>=0).map(([,f])=>text970(f.fuelType)||'Ohne Angabe'))].sort((a,b)=>a.localeCompare(b,'de'))
  if(s.fuel&&!fuels.includes(s.fuel))s.fuel=''
  // Keep station identity and coordinates based on the complete record history,
@@ -2061,8 +2073,8 @@ function station970(fleet,entries){
  }).join('')
  view.innerHTML=`
  <div class="row spread"><h1>Tankstellen</h1><button id="stationCsv970" ${groups.length?'':'disabled'}>CSV exportieren</button></div>
+ ${vehicleRail986(fleet)}
  <div class="statsFilters960 stationFilters970">
- ${sel('stationVehicle970','Fahrzeug',[['','Alle Fahrzeuge'],...fleet.map(([k,v])=>[k,v.name])],s.vehicle)}
  ${sel('stationFuel970','Kraftstoff',[['','Alle Kraftstoffe'],...fuels.map(f=>[f,f])],s.fuel)}
  <label>Von<input type="date" id="stationFrom970" value="${esc(s.from)}"></label>
  <label>Bis<input type="date" id="stationTo970" value="${esc(s.to)}"></label>
@@ -2182,10 +2194,10 @@ ${historyChart974(g)}
   if(favorites.has(g.key))favorites.delete(g.key);else favorites.add(g.key)
   try{localStorage.setItem(pref,JSON.stringify([...favorites]));message('');render()}catch{message('Favorit konnte nicht lokal gespeichert werden.')}
  })
- for(const [name,key] of [['stationVehicle970','vehicle'],['stationFuel970','fuel'],['stationSort970','sort']])$('[name='+name+']').onchange=e=>{s[key]=e.target.value;if(!s.fuel&&s.sort==='price')s.sort='visits';saveStationPref970();render()}
+ for(const [name,key] of [['stationFuel970','fuel'],['stationSort970','sort']])$('[name='+name+']').onchange=e=>{s[key]=e.target.value;if(!s.fuel&&s.sort==='price')s.sort='visits';saveStationPref970();render()}
  for(const [id,key] of [['stationFrom970','from'],['stationTo970','to']])$('#'+id).onchange=e=>{s[key]=e.target.value;saveStationPref970();render()}
  $('#stationFav970').onclick=()=>{s.favorite=!s.favorite;saveStationPref970();render()}
- $('#stationReset970').onclick=()=>{Object.assign(s,{query:'',vehicle:'',fuel:'',from:'',to:'',sort:'visits',favorite:false,selected:''});saveStationPref970();render()}
+ $('#stationReset970').onclick=()=>{car='';Object.assign(s,{query:'',vehicle:'',fuel:'',from:'',to:'',sort:'visits',favorite:false,selected:''});saveStationPref970();render()}
  $('#stationCsv970').onclick=()=>save950(new Blob([stationCsv970(groups)],{type:'text/csv;charset=utf-8'}),'TankFuchs-Tankstellen.csv')
 }
 
@@ -2373,13 +2385,13 @@ function quadJournal975(vid,inside){
 function quadPage975(fleet,entries){
  const s=quadState975
  if(!fleet.length){view.innerHTML='<h1>Quad &amp; Motorrad</h1><p class="box">Zuerst ein Fahrzeug anlegen.</p>';return}
+ if(car&&fleet.some(([id])=>id===car))s.vehicle=car
  if(!fleet.some(([id])=>id===s.vehicle))s.vehicle=fleet.find(([,v])=>v.offroad&&!v.archived)?.[0]||fleet.find(([,v])=>!v.archived)?.[0]||fleet[0][0]
  const vid=s.vehicle,v=rows[vid]
  if(s.preset!=='custom'){[s.from,s.to]=range960(['all','30','365','month','year'].includes(s.preset)?s.preset:'all')}
  try{localStorage.setItem(quadPref975,JSON.stringify(s))}catch{}
  const inside=d=>(!s.from||d>=s.from)&&(!s.to||d<=s.to)
- view.innerHTML='<div class="row spread"><h1>Quad &amp; Motorrad</h1><button data-tab="1">Statistik Pro</button></div><div class="statsFilters960 quadFilters975"><label>Fahrzeug'+list('vehicle975',fleet.map(([k,x])=>[k,x.name+(x.archived?' · Archiv':'')]),vid)+'</label><label>Von<input id="quadFrom975" type="date" value="'+esc(s.from)+'"></label><label>Bis<input id="quadTo975" type="date" value="'+esc(s.to)+'"></label><label>Zeitraum'+list('preset975',[['all','Gesamt'],['30','30 Tage'],['365','365 Tage'],['month','Dieser Monat'],['year','Dieses Jahr'],['custom','Benutzerdefiniert']],s.preset)+'</label></div><div id="quadBody975"></div>'
- $('[name=vehicle975]').onchange=e=>{s.vehicle=e.target.value;render()}
+ view.innerHTML='<div class="row spread"><h1>Quad &amp; Motorrad</h1><button data-tab="1">Statistik Pro</button></div>'+vehicleRail986(fleet,vid,false)+'<div class="statsFilters960 quadFilters975 vehicleDates986"><label>Von<input id="quadFrom975" type="date" value="'+esc(s.from)+'"></label><label>Bis<input id="quadTo975" type="date" value="'+esc(s.to)+'"></label><label>Zeitraum'+list('preset975',[['all','Gesamt'],['30','30 Tage'],['365','365 Tage'],['month','Dieser Monat'],['year','Dieses Jahr'],['custom','Benutzerdefiniert']],s.preset)+'</label></div><div id="quadBody975"></div>'
  $('[name=preset975]').onchange=e=>{s.preset=e.target.value;render()}
  $('#quadFrom975').onchange=e=>{s.from=e.target.value;s.preset='custom';render()}
  $('#quadTo975').onchange=e=>{s.to=e.target.value;s.preset='custom';render()}
@@ -2402,6 +2414,12 @@ function quadPage975(fleet,entries){
 }
 
 function render(){
+ renderContent986()
+ view.querySelectorAll('[data-image]').forEach(x=>photo(x.dataset.image,x))
+ const rail=view.querySelector('.vehicleRail986'),active=rail?.querySelector('[aria-pressed=true]')
+ if(active){const r=rail.getBoundingClientRect(),b=active.getBoundingClientRect();if(b.right>r.right)rail.scrollLeft+=b.right-r.right+4;else if(b.left<r.left)rail.scrollLeft+=b.left-r.left-4}
+}
+function renderContent986(){
  if(tab===6)removeMap971();else closeMap971()
  observer?.disconnect();waiting=[]
  view.style.paddingBottom=""
@@ -2420,7 +2438,7 @@ function render(){
  if(!ready){view.innerHTML='<div class="box startup976">'+(startup976||checking976?'<strong>TankFuchs wird geladen …</strong><small>Cloud-Stand wird geprüft. Beim ersten Start kann der Verlauf etwas Zeit benötigen.</small>':'<strong>Kein bestätigter Cloud-Stand</strong><small>Synchronisationsordner und Verbindung prüfen oder „Aktualisieren“ wählen.</small>')+'</div>';return}
  const fleet=cars(),entries=fills()
  const drive981=driving981(fleet,entries)
- if(!rows[car])car=''
+ if(!fleet.some(([id])=>id===car))car=''
  if(tab===3){receiptPage(fleet,entries);return}
  if(tab===6){station970(fleet,entries);return}
  if(tab===7){quadPage975(fleet,entries);return}
@@ -2436,7 +2454,7 @@ function render(){
  }else{
   const years=[...new Set(entries.map(([,f])=>day(f.timestamp).slice(0,4)))]
   if(!years.includes(year))year=''
-  html+='<div class="row filters">'+list('Fahrzeug',[['','Alle Fahrzeuge'],...fleet.map(([k,v])=>[k,v.name+(v.archived?' · Archiv':'')])],car)+list('Zeitraum',[['','Alle Jahre'],...years.map(y=>[y,y])],year)+'<input type="search" placeholder="Tankstelle, Ort, Notiz …" aria-label="Suche" value="'+esc(term)+'"></div>'
+  html+=vehicleRail986(fleet)+'<div class="row filters">'+list('Zeitraum',[['','Alle Jahre'],...years.map(y=>[y,y])],year)+'<input type="search" placeholder="Tankstelle, Ort, Notiz …" aria-label="Suche" value="'+esc(term)+'"></div>'
   if(month)html+='<button data-reset="1">'+month+' · Zurück zur Statistik</button>'
   const items=entries.filter(([,f])=>day(f.timestamp).startsWith(month)&&(!car||car===f.vehicleId)&&day(f.timestamp).startsWith(year)&&(tab!==3||f.receipt)&&[station(f),f.stationCity,f.trip?.note].join(' ').toLowerCase().includes(term.toLowerCase()))
   if(tab===0){csvItems950=items;html+='<div class="row export950"><button id="tankCsv950"'+(items.length?'':' disabled')+'>CSV exportieren</button></div>'}
@@ -2505,27 +2523,7 @@ function render(){
 
   view.prepend(back)
  }
- const filters=view.querySelector('.filters')
- if(filters){
-  const rail=document.createElement('div')
-  rail.className='rail'
-  filters.before(rail)
-  for(const [k,v] of [['',{name:'Alle Fahrzeuge'}],...fleet]){
-   const b=document.createElement('button')
-   b.textContent=v.name
-   b.setAttribute('aria-pressed',String(k===car))
-   if(v.photo){
-    const img=new Image()
-    img.alt='';img.dataset.image=v.photo;b.prepend(img)
-   }
-   b.onclick=()=>{car=k;render()}
-   rail.append(b)
-   if(k===car)rail.scrollLeft=b.offsetLeft-8
-  }
-  filters.querySelector('select').remove()
- }
  view.querySelectorAll('[data-height]').forEach(x=>x.style.height=x.dataset.height+'px')
- view.querySelectorAll('[data-image]').forEach(x=>photo(x.dataset.image,x))
 }
 const pen976='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1 12-12-5-5L4 14z"/></svg>'
 const cardPen977=(id,label)=>'<button type="button" class="cardPen977" data-cardedit977="'+esc(id)+'" aria-label="'+esc(label)+' bearbeiten" title="'+esc(label)+' bearbeiten">'+pen976+'</button>'
@@ -2732,7 +2730,7 @@ function about984(){
  const logo984=root.dataset.foxLogo?'<img class="aboutLogo984" src="'+esc(root.dataset.foxLogo)+'" alt="">':logo
  const phone984=root.dataset.androidPreview?'<figure class="phonePreview984"><img loading="lazy" src="'+esc(root.dataset.androidPreview)+'" alt="Illustrative Android-Tankbuchansicht mit Beispieldaten"><figcaption>Android-Illustration · Beispieldaten</figcaption></figure>':''
  const web984=root.dataset.preview?'<details class="aboutWeb984"><summary>Web-App ansehen</summary><figure><img loading="lazy" src="'+esc(root.dataset.preview)+'" alt="Web-Übersicht mit Beispieldaten"><figcaption>Web-Übersicht · Beispieldaten</figcaption></figure></details>':''
- return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.8.5 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
+ return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version 9.8.6 · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
 }
 $('#settings').onclick=()=>{
  const fields='<div class="wide settingsGroup976"><h3>Darstellung</h3></div><label class="wide">Design'+list('design979',themes.map((name,i)=>[String(i),name]),theme979).replace('aria-label="design979"','aria-label="Design"')+'</label><div class="wide settingsGroup976"><h3>Synchronisation</h3></div>'+field('folder','Synchronisationsordner',folder,'text','required')+
@@ -2780,8 +2778,9 @@ root.addEventListener('click',e=>{
    if(supportSave982(state))b.closest('.support982').remove();else message('Einstellung konnte nicht lokal gespeichert werden.')}
   return
  }
+ if(b.hasAttribute('data-vehicle986')&&view.contains(b)){selectVehicle986(b.dataset.vehicle986);return}
  if(tab===2){
-  if(b.dataset.garage){garageFilter=b.dataset.garage;render();return}
+  if(b.dataset.garage){garageFilter=b.dataset.garage;if(car&&garageFilter!=='all'&&!!rows[car]?.archived!==(garageFilter==='archive'))car='';render();return}
   if(b.dataset.book){car=b.dataset.book;term=year=month='';tab=0;render();return}
   if(b.dataset.zoomcar){
    const v=rows[b.dataset.zoomcar]
@@ -2799,7 +2798,6 @@ root.addEventListener('click',e=>{
   }
  }
  if(tab===4&&(b.dataset.tab||b.dataset.month)){
-  car=b.dataset.pick||''
   term=year=month=''
  }
  if(b.dataset.month){
@@ -2853,7 +2851,7 @@ root.dataset.skin=theme979
 
 const info=document.createElement('small')
 $('.logo').append(info)
-info.textContent='9.8.5'
+info.textContent='9.8.6'
 
 document.addEventListener("visibilitychange",()=>{if(ready&&!document.hidden){const s=supportVisit982();if(s&&!s.hidden&&s.days>=20&&supportDay982()>=s.until&&(tab===0||tab===4)&&!modal.open&&!view.querySelector(".support982"))render()}})
 function idle(){

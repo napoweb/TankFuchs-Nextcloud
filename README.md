@@ -22,3 +22,7 @@ Software: AGPL-3.0-or-later. Leaflet: see LEAFLET-LICENSE.txt. Screenshot data i
 ## Support
 
 [Report an issue](https://github.com/napoweb/TankFuchs-Nextcloud/issues). Do not include private receipts, login information or real fuel records in public reports.
+
+## 9.8.6
+
+Einheitliche kompakte Fahrzeugauswahl in Tankbuch, Statistik, Belegen, Fahrzeugen, Tankstellen und Quad & Motorrad. Die Übersicht behält ihre großen Fahrzeugkarten. Die Auswahl wird beim Tabwechsel übernommen; Quad & Motorrad benötigt für Journal und Auswertung ein einzelnes Fahrzeug.

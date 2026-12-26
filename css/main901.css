@@ -835,3 +835,12 @@
 #tf9 dialog:has(.settingsNav984) .aboutHero984 h3{color:var(--t)}
 #tf9 dialog:has(.settingsNav984) .about984 p,#tf9 dialog:has(.settingsNav984) .about984 li{color:var(--t)}
 @media(max-width:520px){#tf9 dialog:has(.settingsNav984) .settingsFields984{grid-template-columns:minmax(0,1fr)}}
+
+/* 9.8.6 – shared compact vehicle selector, same sizing as the tank log. */
+#tf9 .vehicleRail986{margin:14px 0 0;padding:2px 2px 4px;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--b) transparent}
+#tf9 .vehicleRail986 button{min-height:54px;max-width:min(100%,340px);justify-content:flex-start;text-align:left;overflow-wrap:anywhere;line-height:1.3}
+#tf9 .vehicleRail986 button img{width:50px;height:34px;flex:none}
+#tf9 .vehicleRail986 button span{min-width:0}
+#tf9 .vehicleDates986{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container(max-width:600px){#tf9 .vehicleDates986{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:340px){#tf9 .vehicleDates986{grid-template-columns:1fr}}
