@@ -898,3 +898,10 @@
 #tf9 .driveWheel991{border-radius:12px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:linear-gradient(to bottom,rgba(0,0,0,.24),transparent 40%,rgba(0,0,0,.20));box-shadow:inset 5px 0 6px rgba(0,0,0,.24),inset -5px 0 6px rgba(0,0,0,.24)}
 #tf9 .driveStack991 strong{border-radius:0;border-top:1px solid color-mix(in srgb,var(--wheel-color991) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--wheel-color991) 65%,transparent);background:color-mix(in srgb,var(--wheel-color991) 10%,transparent)}
 #tf9 .driveStack991 button{transform:scale(.88,.82);opacity:.48}
+
+/* 9.9.5 – only a selected vehicle has an accent border. Hover and keyboard
+   focus are separate: no clipped/outside orange ring in the horizontal rail. */
+#tf9 :is(.vehicleRail986,.fleet911) button:hover{outline:none;outline-offset:0}
+#tf9 :is(.vehicleRail986,.fleet911) button[aria-pressed=false]:hover{border-color:var(--b);background:color-mix(in srgb,var(--p) 86%,var(--m));color:var(--t)}
+#tf9 :is(.vehicleRail986,.fleet911) button[aria-pressed=true]{border:1px solid var(--a);border-radius:11px;color:var(--a);background:color-mix(in srgb,var(--a) 14%,var(--bg));box-shadow:none}
+#tf9 :is(.vehicleRail986,.fleet911) button:focus-visible{outline:2px solid var(--t);outline-offset:-4px}

@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.9.4'
+const bundledVersion994='9.9.5'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -515,14 +515,14 @@ function vehicleRail986(fleet,selected=car,allowAll=true){
  const options=allowAll?[['',{name:'Alle Fahrzeuge'}],...fleet]:fleet
  return '<div class="rail vehicleRail986" role="group" aria-label="Fahrzeugauswahl">'+options.map(([id,v])=>'<button type="button" data-vehicle986="'+esc(id)+'" aria-pressed="'+String(id===selected)+'">'+(v.photo?'<img alt="" data-image="'+esc(v.photo)+'">':'')+'<span>'+esc(v.name+(v.archived?' · Archiv':''))+'</span></button>').join('')+'</div>'
 }
-function selectVehicle986(id){
+function selectVehicle986(id,keyboardFocus=false){
  car=id
  if(tab===7)quadState975.vehicle=id
  if(tab===2&&id&&garageFilter!=='all')garageFilter=rows[id]?.archived?'archive':'active'
  if(tab===6){stationState970.vehicle=id;saveStationPref970()}
  render()
  const button=view.querySelector('[data-vehicle986][aria-pressed=true]')
- button?.focus({preventScroll:true})
+ if(keyboardFocus)button?.focus({preventScroll:true})
 }
 
 
@@ -2904,7 +2904,7 @@ root.addEventListener('click',e=>{
    if(supportSave982(state))b.closest('.support982').remove();else message('Einstellung konnte nicht lokal gespeichert werden.')}
   return
  }
- if(b.hasAttribute('data-vehicle986')&&view.contains(b)){selectVehicle986(b.dataset.vehicle986);return}
+ if(b.hasAttribute('data-vehicle986')&&view.contains(b)){selectVehicle986(b.dataset.vehicle986,e.detail===0);return}
  if(tab===2){
   if(b.dataset.garage){garageFilter=b.dataset.garage;if(car&&garageFilter!=='all'&&!!rows[car]?.archived!==(garageFilter==='archive'))car='';render();return}
   if(b.dataset.book){car=b.dataset.book;term=year=month='';tab=0;render();return}
