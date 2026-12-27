@@ -4,7 +4,9 @@ const start=async()=>{
 const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
-const appVersion992=root.dataset.version||'Unbekannt'
+// Generated from appinfo/info.xml by tests/stampVersion994.js.
+const bundledVersion994='9.9.4'
+const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
 function supportDay982(){const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}

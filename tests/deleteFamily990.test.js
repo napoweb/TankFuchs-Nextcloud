@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),vm=require('node:vm')
-const js=fs.readFileSync(require('node:path').join(__dirname,'../js/main901.js'),'utf8')
+const js=fs.readFileSync(require('node:path').join(__dirname,'../js/main994.js'),'utf8')
 const source=js.slice(js.indexOf('async function deleteFamily990('),js.indexOf('async function write(key,obj,media)'))
 async function test(){
  let saved=null,headWritten=false,closed=false,notice=''

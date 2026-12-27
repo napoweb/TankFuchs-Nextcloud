@@ -1,11 +1,19 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8')
-const manifest=read('appinfo/info.xml'),controller=read('lib/Controller/PageController.php'),template=read('templates/main.php'),js=read('js/main901.js')
+const manifest=read('appinfo/info.xml'),controller=read('lib/Controller/PageController.php'),template=read('templates/main.php'),js=read('js/main994.js')
 assert.match(manifest,/<version>\d+\.\d+\.\d+<\/version>/)
 assert.ok(template.includes("simplexml_load_file(__DIR__.'/../appinfo/info.xml'"))
 assert.ok(!controller.includes("'appVersion'=>"))
 assert.ok(template.includes('data-version="<?php p($tfVersion); ?>"'))
-assert.ok(js.includes("const appVersion992=root.dataset.version"))
+const version=manifest.match(/<version>([\d.]+)<\/version>/)[1]
+assert.ok(js.includes("const bundledVersion994='"+version+"'"))
+assert.ok(controller.includes("Util::addScript('tankfuchs','main994')"))
+const vm=require('node:vm')
+const block=js.slice(js.indexOf('const bundledVersion994='),js.indexOf('// Local, per-browser'))
+for(const v of ['',undefined,'9.9.0',version]){
+ const result=vm.runInNewContext(block+'\nappVersion992',{root:{dataset:{version:v}}})
+ assert.equal(result,version)
+}
 assert.ok(js.includes("info.textContent=appVersion992"))
 assert.ok(js.includes("Version '+esc(appVersion992)+'"))
 assert.doesNotMatch(js,/Version \d+\.\d+\.\d+|info\.textContent=['"]\d+\.\d+\.\d+/)

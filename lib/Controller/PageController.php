@@ -23,7 +23,7 @@ final class PageController extends Controller {
         Util::addStyle('tankfuchs','main901');
         Util::addScript('tankfuchs','leaflet');
         Util::addScript('tankfuchs','offroad987');
-        Util::addScript('tankfuchs','main901');
+        Util::addScript('tankfuchs','main994');
         // Configurable Nominatim-compatible endpoint. Empty disables address lookup.
         $geocoder = $this->config->getAppValue('tankfuchs', 'geocoder_url', 'https://nominatim.openstreetmap.org/search');
         $parts = parse_url($geocoder);
