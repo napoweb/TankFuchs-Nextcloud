@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.9.5'
+const bundledVersion994='9.9.6'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -1173,6 +1173,87 @@ function budget960(entries,car){
  const spent=entries.reduce((n,[,f])=>{const d=date960(f),c=+f.totalCents;return (!car||f.vehicleId===car)&&d>=from&&d<=today&&+f.reserveMl>=0&&Number.isFinite(c)&&c>=0?n+c/100:n},0)
  return {key,target,spent,month:new Date(from+'T12:00:00').toLocaleDateString('de-DE',{month:'long',year:'numeric'})}
 }
+function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
+ const fleet=cars(),entries=fills()
+ if(!fleet.length){message('Bitte zuerst ein Fahrzeug anlegen.');return}
+ const d=document.createElement('dialog')
+ d.style.cssText='max-width:min(550px,94vw);max-height:85vh;overflow:auto;padding:20px;border-radius:14px;color:var(--color-main-text);background:var(--color-main-background);border:1px solid var(--color-border)'
+ d.innerHTML='<form><h2>PDF-Bericht erstellen</h2><fieldset><legend>Fahrzeuge</legend><label><input type="checkbox" name="all"> Alle Fahrzeuge</label>'+
+ fleet.map(([id,v])=>'<label style="display:block"><input type="checkbox" name="vehicle" value="'+esc(id)+'" '+(!initialCar||id===initialCar?'checked':'')+'> '+esc(v.name)+'</label>').join('')+
+ '</fieldset><label>Zeitraum<select name="preset"><option value="custom">Benutzerdefiniert / aktueller Filter</option><option value="year">Dieses Jahr</option><option value="prevyear">Letztes Jahr</option><option value="month">Dieser Monat</option><option value="all">Gesamt</option></select></label>'+
+ '<div class="row"><label>Von<input type="date" name="from" value="'+esc(initialFrom)+'"></label><label>Bis<input type="date" name="to" value="'+esc(initialTo)+'"></label></div>'+
+ '<fieldset><legend>Inhalte</legend><label style="display:block"><input type="checkbox" name="charts" checked> Diagramme</label><label style="display:block"><input type="checkbox" name="details" checked> Tankbuch-Einträge</label><label style="display:block"><input type="checkbox" name="special" checked> Offroad und Kanister (falls aktiv)</label></fieldset>'+
+ '<p>Kennzahlen, Kraftstoffe und Tankstellen sind immer enthalten.</p><p role="alert" data-error></p><div class="row"><button type="button" data-cancel>Abbrechen</button><button type="submit" class="cta">Druckvorschau / PDF</button></div></form>'
+ root.append(d)
+ const form=d.querySelector('form'),el=form.elements,checks=[...form.querySelectorAll('[name=vehicle]')]
+ function update(){el.all.checked=checks.every(x=>x.checked);el.all.indeterminate=!el.all.checked&&checks.some(x=>x.checked)}
+ checks.forEach(x=>x.onchange=update);el.all.onchange=()=>{checks.forEach(x=>x.checked=el.all.checked);update()};update()
+ el.preset.onchange=()=>{if(el.preset.value!=='custom'){[el.from.value,el.to.value]=range960(el.preset.value)}}
+ el.from.onchange=el.to.onchange=()=>el.preset.value='custom'
+ d.querySelector('[data-cancel]').onclick=()=>d.close()
+ d.addEventListener('close',()=>d.remove(),{once:true})
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const chosen=fleet.filter(([id])=>checks.some(x=>x.value===id&&x.checked)),from=el.from.value,to=el.to.value
+  const error=d.querySelector('[data-error]')
+  if(!chosen.length||from&&to&&from>to){error.textContent='Bitte Fahrzeuge und einen gültigen Zeitraum auswählen.';return}
+  const w=window.open('','_blank');if(!w){error.textContent='Bitte Druckfenster erlauben.';return}
+  w.opener=null
+  try{
+   const n=reportNumber996,t=reportTable996,chart=reportChart996,heading=s=>'<h3>'+esc(s)+'</h3>'
+   const sections=[]
+   const selectedResult=analyze960(chosen,entries,from,to,'','month')
+   const statRow=(name,x)=>{const a=row960(name,x);return [name,n(a[1]),n(a[2]),n(a[3],3),n(a[4],1),n(a[5],0),n(a[7],0)]}
+   const statHead=['Fahrzeug / Monat','Ausgaben €','Ø l/100 km','Ø €/l','Gekauft l','Ausgewertet km','Intervalle']
+   if(chosen.length>1){
+    sections.push('<h2>Fahrzeugvergleich</h2>'+t(statHead,chosen.map(([id,v])=>statRow(v.name,selectedResult.vehicles.get(id)||empty960())))+
+    t(statHead,[statRow('Gesamt',selectedResult.total)]))
+    if(el.charts.checked)sections.push(chart('Ausgaben nach Fahrzeug',chosen.map(([id,v])=>[v.name.slice(0,12),row960('',selectedResult.vehicles.get(id)||empty960())[1]]),'€'))
+   }
+   for(const [id,v] of chosen){
+    const r=analyze960([[id,v]],entries,from,to,id,'month'),x=r.total,a=row960('',x)
+    const kpis=[['Ausgaben',n(a[1])+' €'],['Gekauft',n(a[4],1)+' l'],['Ø Kaufpreis',n(a[3],3)+' €/l'],['Ø Verbrauch',n(a[2])+' l/100 km'],['Erfasste Strecke',n(x.drivenCount?x.driven:null,0)+' km'],['Ausgewertete Strecke',n(a[5],0)+' km'],['Volltankintervalle',String(x.n)],['Offene Tankvorgänge',String(r.open)],['Prüfhinweise',String(r.issues.length)]]
+    sections.push('<h2>'+esc(v.name)+'</h2><p>'+esc(v.fuelType||'')+'</p><div class="kpis">'+kpis.map(([k,val])=>'<div><small>'+esc(k)+'</small><b>'+esc(val)+'</b></div>').join('')+'</div>')
+    const month=[...r.periods].sort(([a],[b])=>a.localeCompare(b))
+    sections.push(heading('Monatsübersicht')+t(statHead,month.map(([key,g])=>statRow(key,g))))
+    if(el.charts.checked){
+     sections.push(chart('Monatliche Ausgaben',month.map(([key,g])=>[key.slice(5)+'/'+key.slice(2,4),row960('',g)[1]]),'€'))
+     sections.push(chart('Verbrauch je Volltankintervall',r.quadIntervals.map(i=>[i.to.slice(8)+'.'+i.to.slice(5,7)+'.',i.ml/i.km/10]),'l/100 km'))
+     sections.push(chart('Monatlicher Ø Kaufpreis',month.map(([key,g])=>[key.slice(5)+'/'+key.slice(2,4),row960('',g)[3]]),'€/l'))
+    }
+    const buy=(groups)=>[...groups].sort(([a],[b])=>a.localeCompare(b,'de')).map(([name,g])=>[name,n(g.c/100),n(g.l/1000,1),n(g.l?g.c*10/g.l:null,3),g.b])
+    const head=['Name','Kosten €','Liter','Ø €/l','Käufe']
+    sections.push(heading('Kraftstoffe')+t(head,buy(r.fuels)),heading('Tankstellen')+t(head,buy(r.stations)))
+    if(el.special.checked&&v.offroad){
+     const u=usage987([[id,v]],entries,from,to,id,date960),sum=u.road+u.terrain+u.unknown
+     const parts=[['Straße',u.road],['Gelände',u.terrain],['Ohne Angabe',u.unknown]]
+     sections.push(heading('Fahrprofil Offroad')+t(['Strecke','km','Anteil %'],parts.map(([k,km])=>[k,n(km,1),n(sum?km/sum*100:null,1)]))+
+      t(['Fahrprofil','km'],Object.entries(u.profileKm).map(([k,km])=>[profileTypes991[k],n(km,1)]))+
+      t(['Motorlaufzeit h','Ø l/h','Ø €/h','Vollständige Intervalle'],[[n(u.minutes?u.minutes/60:null),n(u.hmin?u.hml*60/u.hmin/1000:null),n(u.cmin?u.cents*60/u.cmin/100:null),u.hcount]])+
+      t(['Geländeanteil','Ø l/100 km','km','Intervalle'],u.buckets.flatMap((b,i)=>b.count?[[['0 % Straße','Über 0–25 %','Über 25–75 %','Über 75 bis unter 100 %','100 % Gelände'][i],n(b.ml/b.km/10),n(b.km,1),b.count]]:[])))
+     if(el.charts.checked)sections.push(chart('Streckenanteile',parts,'km'))
+    }
+    if(el.special.checked&&v.canister){
+     const stock=canisters975(id,from,to)
+     sections.push(heading('Kanisterverwaltung')+t(['Kraftstoff','Anfang l','Zugang l','Entnahme l','Korrekturen l','Bestand l'],stock.items.map(g=>[g.name,n(g.start/1000,1),n(g.bought/1000,1),n(g.used/1000,1),n(g.correction/1000,1),g.bad?'Prüfen':n(g.end/1000,1)])))
+    }
+    if(el.details.checked){
+     const list=entries.filter(([,f])=>f.vehicleId===id&&(!from||date960(f)>=from)&&(!to||date960(f)<=to)).sort((a,b)=>a[1].timestamp-b[1].timestamp)
+     sections.push(heading('Tankbuch · '+list.length+' Einträge')+t(['Datum','Tankstelle / Vorgang','km-Stand','Liter','Kosten €'],list.map(([,f])=>[date960(f),[f.stationName,+f.reserveMl<0?'Aus Kanister':+f.reserveMl>0&&+f.reserveMl===+f.litersMilli?'Nur Kanister':+f.reserveMl>0?'Tank + Kanister':f.fullTank?'Volltankung':'Teilbetankung'].filter(Boolean).join(' · '),n(+f.odometerKm,0),n(+f.litersMilli/1000,1),n(+f.totalCents/100)])))
+    }
+    if(r.issues.length)sections.push(heading('Datenqualität')+t(['Datum','Hinweis'],r.issues.map(i=>[i.date,i.reason])))
+   }
+   let logo=''
+   try{const u=new URL(root.dataset.foxLogo,location.href);if(u.origin===location.origin&&/^https?:$/.test(u.protocol))logo=u.href}catch{}
+   w.document.open();w.document.write(reportDocument996({version:appVersion992,logo,created:new Date().toLocaleString('de-DE'),period:(from||'Beginn')+' – '+(to||'Letzter Eintrag'),vehicles:chosen.map(([,v])=>v.name),sections}));w.document.close()
+   const button=w.document.createElement('button');button.textContent='Drucken / als PDF speichern';button.onclick=()=>w.print()
+   const bar=w.document.createElement('div');bar.className='printbar';bar.append(button);w.document.body.prepend(bar)
+   d.close()
+  }catch(e){w.close();error.textContent='Bericht konnte nicht erstellt werden.';console.error(e)}
+ }
+ d.showModal()
+}
+
 function stats910(){
  const fleet=cars(),entries=fills()
  if(pro.preset!=='custom')[pro.from,pro.to]=range960(pro.preset)
@@ -1184,11 +1265,12 @@ function stats910(){
  const select=(name,label,opts,value)=>'<label>'+label+list(name,opts,value)+'</label>'
  const input=(key,title)=>'<label>'+title+'<input type="date" id="'+key+'" value="'+esc(pro[key])+'"></label>'
  view.innerHTML=`
- <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button></div></div>
+ <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="pdfTop996">PDF-Bericht</button><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button></div></div>
  ${vehicleRail986(fleet)}
  <div class="statsFilters960 vehicleDates986">${input('from','Von')}${input('to','Bis')}${select('preset960','Zeitraum',[['custom','Benutzerdefiniert'],...presets],pro.preset)}</div>
  <div class="row presets960">${presets.filter(([k])=>['30','month','year','all'].includes(k)).map(([k,t])=>`<button data-preset960="${k}" aria-pressed="${pro.preset===k}">${t}</button>`).join('')}</div>
  <div id="statsBody960"></div>`
+ $('#pdfTop996').onclick=()=>openPdfReport996(car,pro.from,pro.to)
  $('#basic91').onclick=()=>{classic=true;render()}
  $('[name=preset960]').onchange=e=>{pro.preset=e.target.value;render()}
  for(const k of ['from','to'])$('#'+k).onchange=e=>{pro[k]=e.target.value;pro.preset='custom';render()}
@@ -1272,13 +1354,7 @@ function stats910(){
  if(time.length>6){const plot=$('.chartScroll960');const chosen=body.querySelector('[data-point][aria-pressed=true]');if(chosen)plot.scrollLeft=Math.max(0,chosen.closest('.point960').offsetLeft-plot.clientWidth/2)}
  body.querySelectorAll('[data-vehicle960]').forEach(b=>b.onclick=()=>{const id=b.dataset.vehicle960;car=car===id?'':id;render();$('[data-vehicle960="'+CSS.escape(id)+'"]')?.focus({preventScroll:true})})
  const report=[['TankFuchs · Statistik · '+selectedName],[pro.from||'Anfang',pro.to||'Ende'],labels960,sum, ...(prevRow?[['Vergleichszeitraum',...prevRange],prevRow]:[]),[],['Zeitraum'],labels960,...[...result.periods].sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>row960(pretty960(k,pro.span),x)),[],['Fahrzeugvergleich'],labels960,...vehicleList.map(([,r])=>r),[],['Kraftstoffvergleich'],purchaseHead,...fuelList.map(([n,x])=>[n,x.c/100,x.l/1000,x.c*10/x.l,x.min,x.max,x.b]),[],['Tankstellen'],purchaseHead,...stationList.map(([n,x])=>[n,x.c/100,x.l/1000,x.c*10/x.l,x.min,x.max,x.b]),[],['Gelände','Ø l/100 km','km','Intervalle'],...off.map(([t,x])=>[t,x.q/x.km/10,x.km,x.n]),[],['Datenqualität'],...qualityRows,...result.issues.map(x=>[x.date,x.vehicle,x.reason]),[],[note]]
- $('#pdf91').onclick=()=>{
-  const w=window.open('','_blank');if(!w){message('Bitte Druckfenster erlauben.');return}
-  w.opener=null;w.document.title='TankFuchs Statistik'
-  const style=w.document.createElement('style');style.textContent='body{font:12px system-ui;color:#111}table{width:100%;border-collapse:collapse;table-layout:auto}td{padding:5px;border-bottom:1px solid #ccc;overflow-wrap:anywhere}tr{break-inside:avoid}';w.document.head.append(style)
-  w.document.body.innerHTML='<h2>TankFuchs · Statistik</h2><table>'+report.map(r=>'<tr>'+r.map(v=>'<td>'+esc(typeof v==='number'?num(v,Number.isInteger(v)?0:3):v??'–')+'</td>').join('')+'</tr>').join('')+'</table>'
-  w.print()
- }
+ $('#pdf91').onclick=()=>openPdfReport996(car,pro.from,pro.to)
  $('#xls91').onclick=()=>{
   const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="TankFuchs"><Table>'+report.map(r=>'<Row>'+r.map(v=>'<Cell><Data ss:Type="'+(typeof v==='number'?'Number':'String')+'">'+esc(typeof v==='string'?v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,''):v??'')+'</Data></Cell>').join('')+'</Row>').join('')+'</Table></Worksheet></Workbook>'
   save950(new Blob([xml],{type:'application/xml'}),'TankFuchs-Statistik.xml')
@@ -2433,7 +2509,8 @@ function quadPage975(fleet,entries){
  if(s.preset!=='custom'){[s.from,s.to]=range960(['all','30','365','month','year'].includes(s.preset)?s.preset:'all')}
  try{localStorage.setItem(quadPref975,JSON.stringify(s))}catch{}
  const inside=d=>(!s.from||d>=s.from)&&(!s.to||d<=s.to)
- view.innerHTML='<div class="row spread"><h1>Quad &amp; Motorrad</h1><button data-tab="1">Statistik Pro</button></div>'+vehicleRail986(fleet,vid,false)+'<div class="statsFilters960 quadFilters975 vehicleDates986"><label>Von<input id="quadFrom975" type="date" value="'+esc(s.from)+'"></label><label>Bis<input id="quadTo975" type="date" value="'+esc(s.to)+'"></label><label>Zeitraum'+list('preset975',[['all','Gesamt'],['30','30 Tage'],['365','365 Tage'],['month','Dieser Monat'],['year','Dieses Jahr'],['custom','Benutzerdefiniert']],s.preset)+'</label></div><div id="quadBody975"></div>'
+ view.innerHTML='<div class="row spread"><h1>Quad &amp; Motorrad</h1><button id="pdfQuad996">PDF-Bericht</button><button data-tab="1">Statistik Pro</button></div>'+vehicleRail986(fleet,vid,false)+'<div class="statsFilters960 quadFilters975 vehicleDates986"><label>Von<input id="quadFrom975" type="date" value="'+esc(s.from)+'"></label><label>Bis<input id="quadTo975" type="date" value="'+esc(s.to)+'"></label><label>Zeitraum'+list('preset975',[['all','Gesamt'],['30','30 Tage'],['365','365 Tage'],['month','Dieser Monat'],['year','Dieses Jahr'],['custom','Benutzerdefiniert']],s.preset)+'</label></div><div id="quadBody975"></div>'
+ $('#pdfQuad996').onclick=()=>openPdfReport996(vid,s.from,s.to)
  $('[name=preset975]').onchange=e=>{s.preset=e.target.value;render()}
  $('#quadFrom975').onchange=e=>{s.from=e.target.value;s.preset='custom';render()}
  $('#quadTo975').onchange=e=>{s.to=e.target.value;s.preset='custom';render()}
@@ -2499,7 +2576,7 @@ function renderContent986(){
   html+=vehicleRail986(fleet)+'<div class="row filters">'+list('Zeitraum',[['','Alle Jahre'],...years.map(y=>[y,y])],year)+'<input type="search" placeholder="Tankstelle, Ort, Notiz …" aria-label="Suche" value="'+esc(term)+'"></div>'
   if(month)html+='<button data-reset="1">'+month+' · Zurück zur Statistik</button>'
   const items=entries.filter(([,f])=>day(f.timestamp).startsWith(month)&&(!car||car===f.vehicleId)&&day(f.timestamp).startsWith(year)&&(tab!==3||f.receipt)&&[station(f),f.stationCity,f.trip?.note].join(' ').toLowerCase().includes(term.toLowerCase()))
-  if(tab===0){csvItems950=items;html+='<div class="row export950"><button id="tankCsv950"'+(items.length?'':' disabled')+'>CSV exportieren</button></div>'}
+  if(tab===0){csvItems950=items;html+='<div class="row export950"><button id="pdfBook996">PDF-Bericht</button><button id="tankCsv950"'+(items.length?'':' disabled')+'>CSV exportieren</button></div>'}
   let cents=0,ml=0,months=new Map()
   for(const [,f] of items){
    if(+f.reserveMl<0)continue
@@ -2524,6 +2601,7 @@ function renderContent986(){
  
 
  view.innerHTML=html
+ if($('#pdfBook996'))$('#pdfBook996').onclick=()=>openPdfReport996(car,year?year+'-01-01':'',year?year+'-12-31':'')
  if(csvItems950&&$('#tankCsv950'))$('#tankCsv950').onclick=()=>exportCsv950(csvItems950)
 
  const reset913=view.querySelector('[data-reset]')
