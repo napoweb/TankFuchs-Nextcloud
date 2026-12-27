@@ -905,3 +905,40 @@
 #tf9 :is(.vehicleRail986,.fleet911) button[aria-pressed=false]:hover{border-color:var(--b);background:color-mix(in srgb,var(--p) 86%,var(--m));color:var(--t)}
 #tf9 :is(.vehicleRail986,.fleet911) button[aria-pressed=true]{border:1px solid var(--a);border-radius:11px;color:var(--a);background:color-mix(in srgb,var(--a) 14%,var(--bg));box-shadow:none}
 #tf9 :is(.vehicleRail986,.fleet911) button:focus-visible{outline:2px solid var(--t);outline-offset:-4px}
+
+/* 9.9.7 - export controls belong to the TankFuchs theme, not Nextcloud's
+   native modal/checkbox styles. All selectors are scoped to this app. */
+#tf9 .exportMenu997{position:relative;display:inline-block}
+#tf9 .exportMenu997>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 13px;min-height:42px;border:1px solid var(--b);border-radius:11px;background:var(--p);color:var(--t);font-weight:600;cursor:pointer;white-space:nowrap}
+#tf9 .exportMenu997>summary::-webkit-details-marker{display:none}
+#tf9 .exportMenu997>summary::marker{content:""}
+#tf9 .exportMenu997[open]>summary{color:var(--a);border-color:var(--a)}
+#tf9 .exportMenu997 .exportDrop997{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:190px;max-width:calc(100vw - 28px);padding:5px;border:1px solid var(--b);border-radius:12px;background:var(--p);box-shadow:0 10px 26px #0005}
+#tf9 .exportMenu997:not([open]) .exportDrop997{display:none}
+#tf9 .exportDrop997 button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:7px;min-height:40px;padding:8px 11px;color:var(--t)}
+#tf9 .exportDrop997 button:not(:disabled):hover{background:color-mix(in srgb,var(--a) 12%,var(--p));color:var(--a);outline:none}
+#tf9 .exportDrop997 button:disabled{cursor:default}
+#tf9 dialog.reportDialog997{width:min(580px,94vw);max-width:94vw;max-height:88dvh;color:var(--t);background:var(--p);border:1px solid var(--b);border-radius:18px;padding:0;overflow:auto;color-scheme:dark;box-shadow:0 18px 65px #0008}
+#tf9 .reportDialog997 form{display:flex;flex-direction:column;gap:13px;padding:18px;margin:0;min-width:0}
+#tf9 .reportDialog997 :is(h2,h3,legend,label,p,span){color:var(--t)}
+#tf9 .reportDialog997 h2{font-size:20px}
+#tf9 .reportDialog997 h3,#tf9 .reportDialog997 legend{font-weight:650;font-size:14px;margin:0}
+#tf9 .reportDialog997 fieldset{display:flex;flex-direction:column;gap:5px;border:1px solid var(--b);border-radius:11px;padding:7px 9px;margin:0;min-width:0}
+#tf9 .reportDialog997 legend{padding:0 6px}
+#tf9 .reportDialog997 .reportChoice997{display:flex;align-items:center;gap:10px;min-height:36px;margin:0;padding:6px 8px;border:1px solid transparent;border-radius:8px;cursor:pointer;line-height:1.25;color:var(--t)}
+#tf9 .reportDialog997 .reportChoice997:has(input:checked){border-color:color-mix(in srgb,var(--a) 62%,var(--b));background:color-mix(in srgb,var(--a) 10%,var(--p))}
+#tf9 .reportDialog997 .reportChoice997:has(input:checked)>span{color:var(--a)}
+#tf9 .reportDialog997 input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;display:inline-block!important;position:static!important;flex:0 0 18px;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;padding:0!important;margin:0!important;accent-color:var(--a);cursor:pointer;opacity:1!important;clip:auto!important;clip-path:none!important;visibility:visible!important}
+#tf9 .reportDialog997 .reportChoice997 img{width:50px;height:29px;object-fit:contain;flex:0 0 50px}
+#tf9 .reportDialog997 .reportChoice997 img:not([src]){visibility:hidden}
+#tf9 .reportDialog997 .reportChoice997 span{min-width:0;overflow-wrap:anywhere;font-size:14px}
+#tf9 .reportDialog997 .reportVehicleList997{max-height:clamp(124px,28vh,245px);overflow:auto;display:flex;flex-direction:column;gap:5px;scrollbar-width:thin;padding:2px}
+#tf9 .reportDialog997 .reportDates997{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#tf9 .reportDialog997 .reportDates997 label,#tf9 .reportDialog997 .reportPeriod997{display:grid;gap:4px;font-size:13px;color:var(--m);min-width:0}
+#tf9 .reportDialog997 :is(input[type=date],select){width:100%;min-width:0;color:var(--t);background:var(--bg);border-color:var(--b);min-height:40px}
+#tf9 .reportDialog997 .reportNote997{font-size:12px;color:var(--m);margin:0}
+#tf9 .reportDialog997 [data-error]{color:#ffb1b8;font-size:13px;margin:0}
+#tf9 .reportDialog997 [data-error]:empty{display:none}
+#tf9 .reportDialog997 .reportActions997{position:sticky;bottom:-18px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:10px 0 5px;background:var(--p);border-top:1px solid var(--b)}
+#tf9 .reportDialog997 .reportActions997 button{min-height:40px}
+@media(max-width:390px){#tf9 .reportDialog997 form{padding:12px;gap:9px}#tf9 .reportDialog997 .reportDates997{grid-template-columns:1fr}#tf9 .reportDialog997 .reportActions997{bottom:-12px}#tf9 .reportDialog997 .reportActions997 button{flex:1}}
