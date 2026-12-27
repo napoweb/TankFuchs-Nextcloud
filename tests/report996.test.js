@@ -51,3 +51,35 @@ assert.match(source,/reportPhotoData997\(await photoPromises.get/)
 assert.match(css,/\.reportDialog997\{[^}]*background:var\(--p\)/)
 assert.match(css,/\.reportDialog997 input\[type=checkbox\]\{[^}]*width:18px!important/)
 console.log('PDF: A4, Seitenzähler, vollständige Namen, genaue Werte, Farben, Summenzeile, sichere Fotos, Exportmenü und Zeitfilter OK')
+const {reportBuild998,reportCalc998}=require('../js/report996.js')
+const fixture={
+ fleet:[['v1',{name:'Quad & Motorrad',fuelType:'Super E5',offroad:true,canister:true,photo:'a'.repeat(64)}],['v2',{name:'PKW',fuelType:'Diesel',offroad:false,canister:false}]],
+ allEntries:[
+  ['f1',{vehicleId:'v1',timestamp:String(+new Date(2026,0,1,12)),odometerKm:'100',litersMilli:'10000',totalCents:'2000',reserveMl:'0',fullTank:true,fuelType:'Super E5'}],
+  ['f2',{vehicleId:'v1',timestamp:String(+new Date(2026,0,2,12)),odometerKm:'200',litersMilli:'15000',totalCents:'3000',reserveMl:'5000',fullTank:true,fuelType:'Super E5',offroadPercent:'80',engineMinutes:'60',driveProfile877:'ROAD|HARD|80'}],
+  ['f3',{vehicleId:'v1',timestamp:String(+new Date(2026,0,3,12)),odometerKm:'200',litersMilli:'2000',totalCents:'0',reserveMl:'2000',balanceOnly:true,fuelType:'Super E5'}],
+  ['f4',{vehicleId:'v2',timestamp:String(+new Date(2026,0,3,12)),odometerKm:'500',litersMilli:'30000',totalCents:'6000',reserveMl:'0',fullTank:true,fuelType:'Diesel'}]
+ ],
+ from:'2026-01-02',to:'2026-01-31',version:'9.9.8',created:'27.12.2026, 12:00:00',
+ photoData:{['a'.repeat(64)]:'data:image/webp;base64,AAAA'}
+}
+const report=reportBuild998(fixture)
+const same=reportBuild998({...fixture,platform:'Android',version:'8.7.11'})
+assert.equal(same.replaceAll('Android 8.7.11','Nextcloud 9.9.8'),report)
+assert.doesNotMatch(report,/Stefan Sührer|napoweb/)
+assert.match(report,/Fahrzeugvergleich/)
+assert.match(report,/10,00 l\/100 km/)
+assert.match(report,/20,00 €\/100 km/)
+assert.match(report,/data:image\/webp;base64,AAAA/)
+assert.match(report,/Kanisterverwaltung/)
+assert.match(report,/7,0<\/td><\/tr>/)
+assert.match(report,/Fahrprofil Offroad/)
+const without=reportBuild998({...fixture,charts:false,details:false,special:false,photos:false})
+assert.doesNotMatch(without,/<figure|Tankbuch ·|Kanisterverwaltung|Fahrprofil Offroad|data-report-photo/)
+assert.throws(()=>reportBuild998({...fixture,from:'2026-02-01'}))
+assert.ok(source.includes('reportBuild998({fleet:chosen,allEntries:'))
+const rs=reportCalc998.analyze960(fixture.fleet,fixture.allEntries.filter(([,f])=>!f.balanceOnly),fixture.from,fixture.to,'v1','month')
+assert.equal(rs.total.c,3000)
+assert.equal(rs.total.km,100)
+assert.equal(rs.total.q,10000)
+console.log('Gemeinsamer Bericht: gleiche Inhalte nach Plattformwechsel, Volltankintervall, Kosten, Korrektur, Fotos und Optionen OK')

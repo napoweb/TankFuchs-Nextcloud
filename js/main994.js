@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.9.7'
+const bundledVersion994='9.9.8'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -1223,51 +1223,9 @@ function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
   const w=window.open('','_blank');if(!w){error.textContent='Bitte Druckfenster erlauben.';return}
   w.opener=null
   try{
-   const n=reportNumber996,t=reportTable996,chart=reportChart996,heading=s=>'<h3>'+esc(s)+'</h3>'
-   const sections=[]
-   const selectedResult=analyze960(chosen,entries,from,to,'','month')
-   const statRow=(name,x)=>{const a=row960(name,x);return [name,n(a[1]),n(a[2]),n(a[3],3),n(a[4],1),n(a[5],0),n(a[7],0)]}
-   const statHead=['Fahrzeug / Monat','Ausgaben €','Ø l/100 km','Ø €/l','Gekauft l','Ausgewertet km','Intervalle']
-   if(chosen.length>1){
-    sections.push('<h2>Fahrzeugvergleich</h2>'+t(statHead,chosen.map(([id,v])=>statRow(v.name,selectedResult.vehicles.get(id)||empty960())),statRow('Gesamt',selectedResult.total)))
-    if(el.charts.checked)sections.push(chart('Ausgaben nach Fahrzeug',chosen.map(([id,v])=>[v.name,row960('',selectedResult.vehicles.get(id)||empty960())[1]]),'€',{multipleColors:true}))
-   }
-   for(const [id,v] of chosen){
-    const r=analyze960([[id,v]],entries,from,to,id,'month'),x=r.total,a=row960('',x)
-    const kpis=[['Ausgaben',n(a[1])+' €'],['Gekauft',n(a[4],1)+' l'],['Ø Kaufpreis',n(a[3],3)+' €/l'],['Ø Verbrauch',n(a[2])+' l/100 km'],['Erfasste Strecke',n(x.drivenCount?x.driven:null,0)+' km'],['Ausgewertete Strecke',n(a[5],0)+' km'],['Volltankintervalle',String(x.n)],['Offene Tankvorgänge',String(r.open)],['Prüfhinweise',String(r.issues.length)]]
-    sections.push(reportVehicleHeader997(v.name,v.fuelType,el.photos.checked?v.photo:null)+'<div class="kpis">'+kpis.map(([k,val])=>'<div><small>'+esc(k)+'</small><b>'+esc(val)+'</b></div>').join('')+'</div>')
-    const month=[...r.periods].sort(([a],[b])=>a.localeCompare(b))
-    sections.push(heading('Monatsübersicht')+t(statHead,month.map(([key,g])=>statRow(key,g))))
-    if(el.charts.checked){
-     sections.push(chart('Monatliche Ausgaben',month.map(([key,g])=>[key.slice(5)+'/'+key.slice(2,4),row960('',g)[1]]),'€'))
-     sections.push(chart('Verbrauch je Volltankintervall',r.quadIntervals.map(i=>[reportDate997(i.to,i.to),i.ml/i.km/10]),'l/100 km'))
-     sections.push(chart('Monatlicher Ø Kaufpreis',month.map(([key,g])=>[key.slice(5)+'/'+key.slice(2,4),row960('',g)[3]]),'€/l'))
-    }
-    const buy=(groups)=>[...groups].sort(([a],[b])=>a.localeCompare(b,'de')).map(([name,g])=>[name,n(g.c/100),n(g.l/1000,1),n(g.l?g.c*10/g.l:null,3),g.b])
-    const head=['Name','Kosten €','Liter','Ø €/l','Käufe']
-    sections.push(heading('Kraftstoffe')+t(head,buy(r.fuels)),heading('Tankstellen')+t(head,buy(r.stations)))
-    if(el.special.checked&&v.offroad){
-     const u=usage987([[id,v]],entries,from,to,id,date960),sum=u.road+u.terrain+u.unknown
-     const parts=[['Straße',u.road],['Gelände',u.terrain],['Ohne Angabe',u.unknown]]
-     sections.push(heading('Fahrprofil Offroad')+t(['Strecke','km','Anteil %'],parts.map(([k,km])=>[k,n(km,1),n(sum?km/sum*100:null,1)]))+
-      t(['Fahrprofil','km'],Object.entries(u.profileKm).map(([k,km])=>[profileTypes991[k],n(km,1)]))+
-      t(['Motorlaufzeit h','Ø l/h','Ø €/h','Vollständige Intervalle'],[[n(u.minutes?u.minutes/60:null),n(u.hmin?u.hml*60/u.hmin/1000:null),n(u.cmin?u.cents*60/u.cmin/100:null),u.hcount]])+
-      t(['Geländeanteil','Ø l/100 km','km','Intervalle'],u.buckets.flatMap((b,i)=>b.count?[[['0 % Straße','Über 0–25 %','Über 25–75 %','Über 75 bis unter 100 %','100 % Gelände'][i],n(b.ml/b.km/10),n(b.km,1),b.count]]:[])))
-     if(el.charts.checked)sections.push(chart('Streckenanteile',parts,'km',{multipleColors:true}))
-    }
-    if(el.special.checked&&v.canister){
-     const stock=canisters975(id,from,to)
-     sections.push(heading('Kanisterverwaltung')+t(['Kraftstoff','Anfang l','Zugang l','Entnahme l','Korrekturen l','Bestand l'],stock.items.map(g=>[g.name,n(g.start/1000,1),n(g.bought/1000,1),n(g.used/1000,1),n(g.correction/1000,1),g.bad?'Prüfen':n(g.end/1000,1)])))
-    }
-    if(el.details.checked){
-     const list=entries.filter(([,f])=>f.vehicleId===id&&(!from||date960(f)>=from)&&(!to||date960(f)<=to)).sort((a,b)=>a[1].timestamp-b[1].timestamp)
-     sections.push(heading('Tankbuch · '+list.length+' Einträge')+t(['Datum','Tankstelle / Vorgang','km-Stand','Liter','Kosten €'],list.map(([,f])=>[date960(f),[f.stationName,+f.reserveMl<0?'Aus Kanister':+f.reserveMl>0&&+f.reserveMl===+f.litersMilli?'Nur Kanister':+f.reserveMl>0?'Tank + Kanister':f.fullTank?'Volltankung':'Teilbetankung'].filter(Boolean).join(' · '),n(+f.odometerKm,0),n(+f.litersMilli/1000,1),n(+f.totalCents/100)])))
-    }
-    if(r.issues.length)sections.push(heading('Datenqualität')+t(['Datum','Hinweis'],r.issues.map(i=>[i.date,i.reason])))
-   }
    let logo=''
    try{const u=new URL(root.dataset.foxLogo,location.href);if(u.origin===location.origin&&/^https?:$/.test(u.protocol))logo=u.href}catch{}
-   w.document.open();w.document.write(reportDocument996({version:appVersion992,logo,created:new Date().toLocaleString('de-DE'),period:reportDate997(from,'Beginn')+' – '+reportDate997(to,'Letzter Eintrag'),vehicles:chosen.map(([,v])=>v.name),sections}));w.document.close()
+   w.document.open();w.document.write(reportBuild998({fleet:chosen,allEntries:Object.entries(rows).filter(([id])=>id[0]==='f'),from,to,charts:el.charts.checked,details:el.details.checked,special:el.special.checked,photos:el.photos.checked,platform:'Nextcloud',version:appVersion992,logo,created:new Date().toLocaleString('de-DE')}));w.document.close()
    const button=w.document.createElement('button');button.textContent='Drucken / als PDF speichern';button.onclick=()=>w.print()
    const bar=w.document.createElement('div');bar.className='printbar'
    const hint=w.document.createElement('small');hint.textContent='A4 · Druckvorschau'
