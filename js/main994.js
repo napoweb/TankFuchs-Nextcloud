@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.9.8'
+const bundledVersion994='9.9.9'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav

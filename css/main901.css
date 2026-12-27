@@ -165,13 +165,20 @@
  transparent),
  color-mix(in srgb,var(--p) 78%,transparent);
  box-shadow:0 10px 24px #0002;
- transition:transform .2s ease,border-color .2s ease;
+ transition:border-color .2s ease;
 }
 
 #tf9 .car904:hover{
- transform:translateY(-3px);
  border-color:var(--a);
+ outline:none;
+ outline-offset:0;
 }
+#tf9 .car904:focus-visible{
+ border-color:var(--t);
+ outline:none;
+ outline-offset:0;
+}
+#tf9 .car904:focus-visible strong{text-decoration:underline;text-underline-offset:3px}
 
 #tf9 .car904 strong{
  display:block;
@@ -754,10 +761,10 @@
 #tf9 .studio980 canvas[data-tool980="view"]{touch-action:pan-x pan-y}
 
 /* V9.8.1: compact fuel-book rows, equal icons, no icon frame. */
-#tf9 .entry981{display:flex;align-items:center;gap:8px;min-width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 13%,transparent),transparent 90px)}
-#tf9 .entry981.can981{background:linear-gradient(90deg,rgba(39,147,118,.15),transparent 90px)}
-#tf9 .pump981{width:32px;flex:0 0 32px;color:var(--a)}
-#tf9 .can981 .pump981{color:#49b6a0}
+/* 9.9.9 – soft local tint; the ellipse ends before the row edges. */
+#tf9 .entry981{--entry-accent999:var(--a);display:flex;align-items:center;gap:8px;min-width:0;background:radial-gradient(ellipse 56px 48% at 56px 50%,color-mix(in srgb,var(--entry-accent999) 9%,transparent),transparent 100%)}
+#tf9 .entry981.can981{--entry-accent999:#49b6a0}
+#tf9 .pump981{width:32px;flex:0 0 32px;color:var(--entry-accent999)}
 #tf9 .pump981 svg{width:32px;height:32px;display:block}
 #tf9 .entryBody981{flex:1;min-width:0;display:grid;gap:3px}
 #tf9 .entryTitle981{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -904,7 +911,8 @@
 #tf9 :is(.vehicleRail986,.fleet911) button:hover{outline:none;outline-offset:0}
 #tf9 :is(.vehicleRail986,.fleet911) button[aria-pressed=false]:hover{border-color:var(--b);background:color-mix(in srgb,var(--p) 86%,var(--m));color:var(--t)}
 #tf9 :is(.vehicleRail986,.fleet911) button[aria-pressed=true]{border:1px solid var(--a);border-radius:11px;color:var(--a);background:color-mix(in srgb,var(--a) 14%,var(--bg));box-shadow:none}
-#tf9 :is(.vehicleRail986,.fleet911) button:focus-visible{outline:2px solid var(--t);outline-offset:-4px}
+#tf9 :is(.vehicleRail986,.fleet911) button:focus-visible{outline:none;outline-offset:0;border-color:var(--t);text-decoration:underline;text-underline-offset:3px}
+#tf9 :is(.vehicleRail986,.fleet911) button[aria-pressed=true]:focus-visible{border-color:var(--t)}
 
 /* 9.9.7 - export controls belong to the TankFuchs theme, not Nextcloud's
    native modal/checkbox styles. All selectors are scoped to this app. */
