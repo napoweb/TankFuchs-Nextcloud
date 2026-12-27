@@ -21,15 +21,16 @@ function validProfile991(f){
  const p=parseProfile991(f.driveProfile877)
  return !!p&&!f.balanceOnly&&!(+f.reserveMl>0&&+f.reserveMl===+f.litersMilli)&&p.offroad===optionalInt987(f.offroadPercent,0,100)&&p.terrain===(f.terrain??null)
 }
+function selectableProfile992(p){return !!p&&p.left!=='UNSPECIFIED'&&p.right!=='UNSPECIFIED'}
 function lastProfile991(entries,vid,vehicle){
  if(!vehicle?.offroad)return null
  return entries.filter(([,f])=>f.vehicleId===vid&&!f.balanceOnly&&!(+f.reserveMl>0&&+f.reserveMl===+f.litersMilli))
-  .sort((a,b)=>+b[1].timestamp-+a[1].timestamp||b[0].localeCompare(a[0])).map(([,f])=>rowProfile991(f)).find(Boolean)
-  ||profile991('ROAD','UNSPECIFIED',optionalInt987(vehicle.defaultOffroadPercent,0,100))
+  .sort((a,b)=>+b[1].timestamp-+a[1].timestamp||b[0].localeCompare(a[0])).map(([,f])=>rowProfile991(f)).find(selectableProfile992)||null
 }
 function cycleProfile991(value,other,step){
- const a=Object.keys(profileTypes991),next=(a.indexOf(value)+step+a.length)%a.length
- return a[next]===other?a[(next+step+a.length)%a.length]:a[next]
+ const a=Object.keys(profileTypes991).filter(k=>k!=='UNSPECIFIED'&&k!==other),index=a.indexOf(value)
+ if(index<0)return step>=0?a[0]:a[a.length-1]
+ return a[(index+step+a.length)%a.length]
 }
 function usage987(fleet,entries,from,to,vehicle,date){
  const known={road:0,terrain:0,unknown:0,profileKm:{},minutes:0,hmin:0,hml:0,hcount:0,cmin:0,cents:0,buckets:Array.from({length:5},()=>({km:0,ml:0,count:0}))}
@@ -87,4 +88,4 @@ function profileDisplay988(raw,level,withDifficulty=true){
  const hint=unknown?'Geländeanteil nicht erfasst. Regler bewegen, um die Strecke aufzuteilen.':zero?'Ausschließlich Straße.':!withDifficulty?'Fahrzeugvorgabe: '+p+' % Gelände.':hints[level]||'Optional: Schwierigkeit des Geländeanteils auswählen.'
  return {unknown,zero,road:unknown?'–':(100-p)+' %',trail:unknown?'–':p+' %',roadWidth:unknown?0:100-p,trailWidth:unknown?0:p,color:colors[level]||'#69bd90',hint}
 }
-if(typeof module!=='undefined')module.exports={eligibleOffroad987,optionalInt987,usage987,profileDisplay988,profile991,parseProfile991,rowProfile991,validProfile991,lastProfile991,cycleProfile991,profileTypes991}
+if(typeof module!=='undefined')module.exports={eligibleOffroad987,optionalInt987,usage987,profileDisplay988,profile991,parseProfile991,rowProfile991,validProfile991,lastProfile991,cycleProfile991,profileTypes991,selectableProfile992}

@@ -50,3 +50,11 @@ assert.equal(split.profileKm.EASY,80);assert.equal(split.profileKm.HARD,80);asse
 assert.equal(split.terrain,160);assert.equal(split.road,240)
 assert.equal(rowProfile991(f(2,100,80,60,{terrain:'HARD'})[1]).right,'HARD')
 console.log('Doppelprofil: gewichtete Anteile, Kompatibilität, Endlosrollen und Fahrzeugvorschlag OK')
+
+assert.equal(lastProfile991([], 'v1', {...fleet[0][1],defaultOffroadPercent:'80'}),null)
+assert.equal(lastProfile991([f(1,0,20,120,{offroadPercent:'80'})], 'v1',fleet[0][1]),null)
+let roll='ROAD';const seen=[]
+for(let i=0;i<5;i++){seen.push(roll);roll=cycleProfile991(roll,'EASY',1)}
+assert.deepEqual(seen,['ROAD','MEDIUM','HARD','EXTREME','ROAD'])
+assert.equal(cycleProfile991('ROAD','EASY',-1),'EXTREME')
+console.log('Fünf Profilarten, keine Standardvorgabe, kein Übernehmen unbekannter Schwierigkeit: OK')

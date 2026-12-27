@@ -893,3 +893,8 @@
 #tf9 .driveStack991 button,#tf9 .driveStack991 strong{height:26px;min-height:26px;line-height:26px;padding:0 2px;border:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.88rem;color:inherit;background:transparent}
 #tf9 .driveStack991 button{opacity:.42;cursor:pointer}
 #tf9 .driveStack991 strong{background:color-mix(in srgb,var(--wheel-color991) 14%,transparent);border-radius:6px}
+
+/* 9.9.2: compact recessed rotary drums, same 60px footprint */
+#tf9 .driveWheel991{border-radius:12px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:linear-gradient(to bottom,rgba(0,0,0,.24),transparent 40%,rgba(0,0,0,.20));box-shadow:inset 5px 0 6px rgba(0,0,0,.24),inset -5px 0 6px rgba(0,0,0,.24)}
+#tf9 .driveStack991 strong{border-radius:0;border-top:1px solid color-mix(in srgb,var(--wheel-color991) 25%,transparent);border-bottom:1px solid color-mix(in srgb,var(--wheel-color991) 65%,transparent);background:color-mix(in srgb,var(--wheel-color991) 10%,transparent)}
+#tf9 .driveStack991 button{transform:scale(.88,.82);opacity:.48}

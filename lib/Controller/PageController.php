@@ -36,7 +36,11 @@ final class PageController extends Controller {
         } else {
             $geocoder = '';
         }
+        // Read the shipped manifest, rather than maintaining a second version string.
+        $manifest = simplexml_load_file(__DIR__.'/../../appinfo/info.xml', 'SimpleXMLElement', LIBXML_NONET);
+        $version = $manifest === false ? '' : (string)$manifest->version;
         $response = new TemplateResponse('tankfuchs','main',[
+            'appVersion'=>$version,
             'dav'=>$this->urls->getAbsoluteURL('/remote.php/dav/files/').rawurlencode($uid).'/',
             'geocoder'=>$geocoder,
             'preview'=>$this->urls->linkTo('tankfuchs','img/screenshots/overview.jpg'),
