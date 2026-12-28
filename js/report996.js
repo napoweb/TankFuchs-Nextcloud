@@ -253,6 +253,44 @@ function canisters975(allEntries,vid,from,to){
 return {analyze960,row960,empty960,usage987,date960,canisters975,profileTypes991}
 })()
 
+function annualReport813(fleet,entries,from,to,current,charts){
+ const {analyze960,row960,date960}=reportCalc998
+ const today=date960({timestamp:Date.now()})
+ if(!/^\d{4}-01-01$/.test(from)||!(to===from.slice(0,4)+'-12-31'||to===today))return ''
+ const y=Number(from.slice(0,4)),priorStart=(y-1)+'-01-01'
+ const priorEnd=(y-1)+(to.endsWith('-02-29')?'-02-28':to.slice(4))
+ const previous=analyze960(fleet,entries,priorStart,priorEnd,'','month')
+ const logs=fleet.flatMap(([,v])=>v.service812?JSON.parse(v.service812).entries.filter(e=>e.kind==='log'):[])
+ function costs(start,end){
+  const rows=logs.filter(e=>e.date>=start&&e.date<=end)
+  return rows.length&&rows.every(e=>e.cost!=null)?rows.reduce((s,e)=>s+e.cost,0)/100:null
+ }
+ const n=reportNumber996,t=reportTable996
+ const metric=(name,a,b,d=2)=>[name,n(a,d),n(b,d),a==null||!b?'–':(a>b?'+':'')+n((a-b)/b*100,1)+' %']
+ const a=row960('',current.total),b=row960('',previous.total)
+ const rows=[metric('Kraftstoff (€)',a[1],b[1]),metric('Wartung (€)',costs(from,to),costs(priorStart,priorEnd)),
+ metric('Erfasste Strecke (km)',current.total.drivenCount?current.total.driven:null,previous.total.drivenCount?previous.total.driven:null,0),
+ metric('Ø Verbrauch (l/100 km)',a[2],b[2]),metric('Gekauft (l)',a[4],b[4],1)]
+ let html='<h2>Jahresrückblick '+y+'</h2><p class="muted">Vergleich bis '+reportDate997(to,to)+' mit dem Vorjahreszeitraum bis '+reportDate997(priorEnd,priorEnd)+'. Fehlende oder unvollständige Wartungskosten erscheinen als Strich.</p>'+t(['Kennzahl',String(y),String(y-1),'Änderung'],rows)
+ const names=new Map(fleet.map(([id,v])=>[id,v.name]))
+ const buys=entries.map(([,f])=>f).filter(f=>names.has(f.vehicleId)&&!f.balanceOnly&&+f.reserveMl>=0&&+f.reserveMl!==+f.litersMilli&&+f.litersMilli>0&&+f.totalCents>0&&date960(f)>=from&&date960(f)<=to)
+ const rate=f=>+f.totalCents*10/+f.litersMilli
+ buys.sort((a,b)=>rate(a)-rate(b)||+a.timestamp-+b.timestamp)
+ if(buys.length)html+=t(['Tankung nach Literpreis','Datum','Fahrzeug','Tankstelle','€/l'],[buys[0],buys[buys.length-1]].map((f,i)=>[i?'Teuerste':'Günstigste',reportDate997(date960(f),''),names.get(f.vehicleId),f.stationName||'–',n(rate(f),3)]))
+ if(charts){
+  const points=[]
+  for(let m=1;m<=Number(to.slice(5,7));m++){
+   const mm=String(m).padStart(2,'0')
+   for(const [year,result] of [[y-1,previous],[y,current]]){
+    const g=result.periods.get(year+'-'+mm)
+    if(g&&g.b&&!g.invalidPurchase)points.push([mm+'/'+year,g.c/100])
+   }
+  }
+  html+=reportChart996('Kraftstoffkosten nach Monat im Jahresvergleich',points,'€',{multipleColors:true})
+ }
+ return html
+}
+
 function reportBuild998({fleet,allEntries,from='',to='',charts=true,details=true,special=true,photos=true,photoData={},platform='Nextcloud',version,logo='',created}){
  const {analyze960,row960,empty960,usage987,date960,canisters975,profileTypes991}=reportCalc998
  const chosen=fleet.slice().sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')||a[0].localeCompare(b[0]))
@@ -261,6 +299,7 @@ function reportBuild998({fleet,allEntries,from='',to='',charts=true,details=true
    const n=reportNumber996,t=reportTable996,chart=reportChart996,heading=s=>'<h3>'+reportEscape996(s)+'</h3>',esc=reportEscape996
    const sections=[]
    const selectedResult=analyze960(chosen,entries,from,to,'','month')
+   sections.push(annualReport813(chosen,entries,from,to,selectedResult,charts))
    const statRow=(name,x)=>{const a=row960(name,x);return [name,n(a[1]),n(a[2]),n(a[3],3),n(a[4],1),n(a[5],0),n(a[7],0)]}
    const statHead=['Fahrzeug / Monat','Ausgaben €','Ø l/100 km','Ø €/l','Gekauft l','Ausgewertet km','Intervalle']
    if(chosen.length>1){

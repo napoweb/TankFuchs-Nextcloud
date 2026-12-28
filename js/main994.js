@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.10.0'
+const bundledVersion994='9.10.1'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -145,21 +145,6 @@ function feedback812(){
  $('#fbGit812').onclick=()=>{const d=data();if(d){const url='https://github.com/napoweb/TankFuchs-Nextcloud/issues/new?'+new URLSearchParams({title:d.subject,body:d.body});if(url.length>6500)$('#error').textContent='Text zu lang; bitte kopieren.';else window.open(url,'_blank','noopener,noreferrer')}}
  $('#fbCopy812').onclick=async()=>{const d=data();if(d)try{await navigator.clipboard.writeText(d.subject+'\n\n'+d.body);$('#error').textContent='Kopiert.'}catch{$('#error').textContent='Bitte Text manuell kopieren.'}}
 }
-function annual812(){
- let y=new Date().getFullYear()
- const selected=car
- const draw=()=>{
-  const fleet=cars().filter(([id])=>!selected||selected===id),entries=fills()
-  const a=analyze960(fleet,entries,y+'-01-01',y+'-12-31',selected,'month'),b=analyze960(fleet,entries,(y-1)+'-01-01',(y-1)+'-12-31',selected,'month')
-  const logs=fleet.flatMap(([,v])=>serviceBook812(v.service812).entries).filter(e=>e.kind==='log'&&e.date?.startsWith(y+'-'))
-  const offroad=offroadPanel987(fleet,entries,y+'-01-01',y+'-12-31',selected)
-  form.innerHTML='<div class="wide row"><button type="button" id="annualPrev812">‹</button><strong>'+y+'</strong><button type="button" id="annualNext812">›</button></div><p class="wide">'+esc(fleet.map(([,v])=>v.name).join(' · '))+'</p><div class="wide"><p>Kraftstoffkosten: '+eur(a.total.c)+'</p><p>Vorjahr: '+eur(b.total.c)+'</p><p>Wartungen: '+logs.length+' · '+eur(logs.reduce((s,e)=>s+(e.cost||0),0))+'</p><p>Ausgewertete Strecke: '+num(a.total.km,0)+' km</p>'+quadTable975(['Monat','Kraftstoffkosten'],[...a.periods].sort(([x],[z])=>x.localeCompare(z)).map(([m,g])=>[m,eur(g.c)]))+'</div><div class="wide">'+offroad+'</div><button class="wide" type="button" id="annualPdf812">PDF-Bericht</button>'
-  $('#annualPrev812').onclick=()=>{y--;draw()};$('#annualNext812').onclick=()=>{y++;draw()}
-  $('#annualPdf812').onclick=()=>{modal.close();openPdfReport996(selected,y+'-01-01',y+'-12-31')}
- }
- openDialog('Jahresrückblick','',false);submit=async()=>{};draw()
-}
-
 function validateRows976(next){
  if(!next||typeof next!=='object'||Array.isArray(next)||Object.keys(next).length>200000)err('Ungültiger Datenstand.')
  for(const [k,v] of Object.entries(next)){
@@ -1347,13 +1332,12 @@ function stats910(){
  const select=(name,label,opts,value)=>'<label>'+label+list(name,opts,value)+'</label>'
  const input=(key,title)=>'<label>'+title+'<input type="date" id="'+key+'" value="'+esc(pro[key])+'"></label>'
  view.innerHTML=`
- <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="annual812" type="button">Jahresrückblick</button><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button>${exportMenu997([['pdf','PDF-Bericht',!fleet.length],['excel','Excel-Export',!result?.entryCount]])}</div></div>
+ <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button>${exportMenu997([['pdf','PDF-Bericht',!fleet.length],['excel','Excel-Export',!result?.entryCount]])}</div></div>
  ${vehicleRail986(fleet)}
  <div class="statsFilters960 vehicleDates986">${input('from','Von')}${input('to','Bis')}${select('preset960','Zeitraum',[['custom','Benutzerdefiniert'],...presets],pro.preset)}</div>
  <div class="row presets960">${presets.filter(([k])=>['30','month','year','all'].includes(k)).map(([k,t])=>`<button data-preset960="${k}" aria-pressed="${pro.preset===k}">${t}</button>`).join('')}</div>
  <div id="statsBody960"></div>`
  bindExport997('pdf',()=>openPdfReport996(car,pro.from,pro.to))
- $('#annual812').onclick=annual812
  $('#basic91').onclick=()=>{classic=true;render()}
  $('[name=preset960]').onchange=e=>{pro.preset=e.target.value;render()}
  for(const k of ['from','to'])$('#'+k).onchange=e=>{pro[k]=e.target.value;pro.preset='custom';render()}
