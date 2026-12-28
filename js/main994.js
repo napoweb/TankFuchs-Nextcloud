@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.9.9'
+const bundledVersion994='9.10.0'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -76,11 +76,96 @@ async function clearCache976(){
  cacheEpoch976++;cacheStamp976=0
  try{await cacheOp976('readwrite',s=>s.delete(dav));return true}catch{return false}
 }
+function serviceBook812(raw){
+ if(raw==null)return {enabled:false,hours:null,entries:[]}
+ if(typeof raw!=='string'||raw.length>128000)throw Error('Ungültiges Wartungsbuch')
+ const x=JSON.parse(raw),int=(v,m)=>v==null||Number.isSafeInteger(v)&&v>=0&&v<=m
+ const str=(v,m)=>typeof v==='string'&&v.length<=m
+ const day=v=>v==null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>='1900-01-01'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v
+ if(!x||typeof x.enabled!=='boolean'||!int(x.hours,600000000)||!Array.isArray(x.entries)||x.entries.length>150)throw Error('Ungültiges Wartungsbuch')
+ const seen=new Set()
+ for(const e of x.entries){
+  if(!e||!str(e.id,64)||!/^[a-zA-Z0-9-]{1,64}$/.test(e.id)||seen.has(e.id)||!['log','plan'].includes(e.kind)||!str(e.title,100)||!e.title.trim()||!day(e.date)||!int(e.km,100000000)||!int(e.minutes,600000000)||!int(e.cost,1000000000)||!str(e.shop,120)||!str(e.note,500)||!int(e.repeatMonths,120)||!int(e.repeatKm,1000000)||!int(e.repeatMinutes,600000)||e.repeatMonths===0||e.repeatKm===0||e.repeatMinutes===0||(e.repeatMonths!=null&&e.date==null)||(e.repeatKm!=null&&e.km==null)||(e.repeatMinutes!=null&&e.minutes==null)||(e.kind==='log'?e.date==null:e.date==null&&e.km==null&&e.minutes==null))throw Error('Ungültiger Wartungseintrag')
+  seen.add(e.id)
+ }
+ return x
+}
+function serviceDialog812(id){
+ const v=rows[id],original=v.service812,base=head,scope=folder
+ let book=serviceBook812(original),editId=null
+ const number=(name,label,value,step='1')=>'<label>'+label+'<input name="'+name+'" type="number" min="0" step="'+step+'" value="'+esc(value??'')+'"></label>'
+ const draw=()=>{
+  const odo=vehicleMetrics(id,v,fills()).odo
+  const today=new Date(),date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-')
+  const rowsHtml=book.entries.map(e=>{
+   const due=e.kind==='plan'&&((e.date&&e.date<=date)||(e.km!=null&&odo!=null&&+odo>=e.km)||(e.minutes!=null&&book.hours!=null&&book.hours>=e.minutes))
+   return '<div class="box"><strong>'+esc(e.title)+'</strong><p>'+esc([e.kind==='plan'?(due?'Fällig':'Geplant'):'Wartung',e.date,e.km==null?null:e.km+' km',e.minutes==null?null:e.minutes/60+' h',e.cost==null?null:eur(e.cost)].filter(x=>x!=null).join(' · '))+'</p>'+esc(e.shop)+' '+esc(e.note)+(writable?'<div class="row"><button type="button" data-serviceedit="'+esc(e.id)+'">Bearbeiten</button>'+(e.kind==='plan'?'<button type="button" data-servicedone="'+esc(e.id)+'">Erledigt</button>':'')+'<button type="button" data-serviceremove="'+esc(e.id)+'">Entfernen</button></div>':'')+'</div>'
+  }).join('')
+  form.innerHTML='<div class="wide"><label><input id="serviceEnabled812" type="checkbox" '+(book.enabled?'checked':'')+(writable?'':' disabled')+'> Wartungsbuch aktiv</label></div>'+number('hours','Betriebsstundenzähler (h)',book.hours==null?'':book.hours/60,'any')+'<div class="wide">'+rowsHtml+'</div>'+(writable?'<div class="wide row"><button type="button" id="newLog812">+ Wartung</button><button type="button" id="newPlan812">+ Erinnerung</button></div><div id="serviceEdit812" class="wide"></div><button class="wide cta" type="submit">Speichern</button>':'<small class="wide">Zum Ändern den Bearbeitungsmodus aktivieren.</small>')
+  $('#serviceEnabled812').onchange=e=>book.enabled=e.target.checked
+  form.elements.hours.disabled=!writable
+  const updateHours=()=>{const h=form.elements.hours.value;book.hours=h===''?null:Math.round(Number(h)*60)}
+  form.elements.hours.onchange=updateHours
+  function edit(e){
+   editId=e.id
+   $('#serviceEdit812').innerHTML='<div class="form"><label>Arbeit<input id="seTitle812" maxlength="100" value="'+esc(e.title)+'"></label><label>Datum<input id="seDate812" type="date" value="'+esc(e.date||'')+'"></label>'+number('seKm812','km',e.km)+number('seH812','Stunden',e.minutes==null?'':e.minutes/60,'any')+number('seCost812','Kosten €',e.cost==null?'':e.cost/100,'0.01')+'<label>Werkstatt<input id="seShop812" maxlength="120" value="'+esc(e.shop)+'"></label><label>Notiz<textarea id="seNote812" maxlength="500">'+esc(e.note)+'</textarea></label>'+(e.kind==='plan'?number('seMonths812','Wiederholung Monate',e.repeatMonths)+number('seRepeatKm812','Wiederholung km',e.repeatKm)+number('seRepeatH812','Wiederholung Stunden',e.repeatMinutes==null?'':e.repeatMinutes/60,'any'):'')+'<button type="button" id="seApply812">Übernehmen</button><button type="button" id="seCancel812">Abbrechen</button></div>'
+   $('#seCancel812').onclick=()=>{editId=null;$('#serviceEdit812').innerHTML=''}
+   $('#seApply812').onclick=()=>{try{
+    const n=(k,f=1)=>!form.elements[k]||form.elements[k].value===''?null:Math.round(Number(form.elements[k].value)*f)
+    const item={...e,title:$('#seTitle812').value.trim(),date:$('#seDate812').value||null,km:n('seKm812'),minutes:n('seH812',60),cost:n('seCost812',100),shop:$('#seShop812').value,note:$('#seNote812').value,repeatMonths:n('seMonths812'),repeatKm:n('seRepeatKm812'),repeatMinutes:n('seRepeatH812',60)}
+    const next={...book,entries:[...book.entries.filter(x=>x.id!==item.id),item]}
+    serviceBook812(JSON.stringify(next));book=next;editId=null;$('#error').textContent='';draw()
+   }catch(e){$('#error').textContent=e.message}}
+  }
+  if(writable){
+   const fresh=kind=>edit({id:crypto.randomUUID(),kind,title:'',date:kind==='log'?date:null,km:kind==='log'&&odo!=null?+odo:null,minutes:null,cost:null,shop:'',note:'',repeatMonths:null,repeatKm:null,repeatMinutes:null})
+   $('#newLog812').onclick=()=>fresh('log');$('#newPlan812').onclick=()=>fresh('plan')
+   form.querySelectorAll('[data-serviceedit]').forEach(b=>b.onclick=()=>edit(book.entries.find(e=>e.id===b.dataset.serviceedit)))
+   form.querySelectorAll('[data-servicedone]').forEach(b=>b.onclick=()=>{try{
+    if(editId)err('Bitte zuerst die Bearbeitung abschließen.')
+    const e=book.entries.find(x=>x.id===b.dataset.servicedone)
+    if((e.repeatKm!=null&&odo==null)||(e.repeatMinutes!=null&&book.hours==null))err('Aktueller Zählerstand fehlt.')
+    const log={...e,id:crypto.randomUUID(),kind:'log',date,km:odo==null?null:+odo,minutes:book.hours,repeatMonths:null,repeatKm:null,repeatMinutes:null}
+    let nextDate=null
+    if(e.repeatMonths!=null){const d=new Date(date+'T12:00:00Z'),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+e.repeatMonths);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));nextDate=d.toISOString().slice(0,10)}
+    const next=e.repeatMonths!=null||e.repeatKm!=null||e.repeatMinutes!=null?{...e,date:nextDate,km:e.repeatKm==null?null:+odo+e.repeatKm,minutes:e.repeatMinutes==null?null:book.hours+e.repeatMinutes}:null
+    const updated={...book,entries:[...book.entries.filter(x=>x.id!==e.id),log,...(next?[next]:[])]};serviceBook812(JSON.stringify(updated));book=updated;draw()
+   }catch(e){$('#error').textContent=e.message}})
+   form.querySelectorAll('[data-serviceremove]').forEach(b=>b.onclick=()=>{if(confirm('Eintrag entfernen? Erst Speichern übernimmt die Änderung.')){book.entries=book.entries.filter(e=>e.id!==b.dataset.serviceremove);draw()}})
+  }
+  submit=async()=>{if(editId)err('Bitte zuerst den Eintrag übernehmen oder abbrechen.');updateHours();if(head!==base||folder!==scope||rows[id]?.service812!==original)err('Zwischenzeitlich geändert. Bitte neu öffnen.');const data=JSON.stringify(book);serviceBook812(data);await write(id,{...rows[id],service812:data})}
+ }
+ openDialog('Wartungsbuch · '+v.name,'',true);draw()
+}
+function feedback812(){
+ openDialog('Feedback','<label class="wide">Art<select id="fbKind812"><option>Fehler</option><option>Idee</option></select></label><label class="wide">Kurzbeschreibung<input id="fbTitle812" maxlength="100"></label><label class="wide">Beschreibung<textarea id="fbBody812" maxlength="2000" rows="5"></textarea></label><small class="wide">Keine Zugangsdaten, API-Keys oder Tankdaten anhängen. GitHub-Meldungen sind öffentlich und benötigen ein Konto.</small><button type="button" id="fbMail812">Per E-Mail senden</button><button type="button" id="fbGit812">Auf GitHub melden</button><button type="button" id="fbCopy812">Text kopieren</button>',false)
+ form.querySelector('[type=submit]').remove();submit=async()=>{}
+ const data=()=>{const title=$('#fbTitle812').value.trim(),description=$('#fbBody812').value.trim();if(!title||!description){$('#error').textContent='Bitte beide Felder ausfüllen.';return null}return {subject:'[TankFuchs Nextcloud '+appVersion992+'] '+$('#fbKind812').value+': '+title,body:description+'\n\nTankFuchs Nextcloud '+appVersion992}}
+ $('#fbMail812').onclick=()=>{const d=data();if(d)location.href='mailto:napoweb.feedback@gmail.com?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body)}
+ $('#fbGit812').onclick=()=>{const d=data();if(d){const url='https://github.com/napoweb/TankFuchs-Nextcloud/issues/new?'+new URLSearchParams({title:d.subject,body:d.body});if(url.length>6500)$('#error').textContent='Text zu lang; bitte kopieren.';else window.open(url,'_blank','noopener,noreferrer')}}
+ $('#fbCopy812').onclick=async()=>{const d=data();if(d)try{await navigator.clipboard.writeText(d.subject+'\n\n'+d.body);$('#error').textContent='Kopiert.'}catch{$('#error').textContent='Bitte Text manuell kopieren.'}}
+}
+function annual812(){
+ let y=new Date().getFullYear()
+ const selected=car
+ const draw=()=>{
+  const fleet=cars().filter(([id])=>!selected||selected===id),entries=fills()
+  const a=analyze960(fleet,entries,y+'-01-01',y+'-12-31',selected,'month'),b=analyze960(fleet,entries,(y-1)+'-01-01',(y-1)+'-12-31',selected,'month')
+  const logs=fleet.flatMap(([,v])=>serviceBook812(v.service812).entries).filter(e=>e.kind==='log'&&e.date?.startsWith(y+'-'))
+  const offroad=offroadPanel987(fleet,entries,y+'-01-01',y+'-12-31',selected)
+  form.innerHTML='<div class="wide row"><button type="button" id="annualPrev812">‹</button><strong>'+y+'</strong><button type="button" id="annualNext812">›</button></div><p class="wide">'+esc(fleet.map(([,v])=>v.name).join(' · '))+'</p><div class="wide"><p>Kraftstoffkosten: '+eur(a.total.c)+'</p><p>Vorjahr: '+eur(b.total.c)+'</p><p>Wartungen: '+logs.length+' · '+eur(logs.reduce((s,e)=>s+(e.cost||0),0))+'</p><p>Ausgewertete Strecke: '+num(a.total.km,0)+' km</p>'+quadTable975(['Monat','Kraftstoffkosten'],[...a.periods].sort(([x],[z])=>x.localeCompare(z)).map(([m,g])=>[m,eur(g.c)]))+'</div><div class="wide">'+offroad+'</div><button class="wide" type="button" id="annualPdf812">PDF-Bericht</button>'
+  $('#annualPrev812').onclick=()=>{y--;draw()};$('#annualNext812').onclick=()=>{y++;draw()}
+  $('#annualPdf812').onclick=()=>{modal.close();openPdfReport996(selected,y+'-01-01',y+'-12-31')}
+ }
+ openDialog('Jahresrückblick','',false);submit=async()=>{};draw()
+}
+
 function validateRows976(next){
  if(!next||typeof next!=='object'||Array.isArray(next)||Object.keys(next).length>200000)err('Ungültiger Datenstand.')
  for(const [k,v] of Object.entries(next)){
   if(!/^[vf][a-z0-9-]{1,64}$/.test(k)||!v||typeof v!=='object'||Array.isArray(v))err('Datensatz ungültig.')
   if(k[0]==='f'&&(!Object.hasOwn(next,v.vehicleId)||!/^v/.test(v.vehicleId)||v.timestamp==null||v.timestamp===''||!Number.isFinite(+dt(v.timestamp))))err('Tankung ohne Fahrzeug oder Datum.')
+  if(k[0]==='v')serviceBook812(v.service812)
   if(k[0]==='v'&&typeof v.name!=='string')err('Fahrzeug fehlt.')
   if(k[0]==='f'&&!validProfile991(v))err('Ungültiges Fahrprofil.')
   for(const [name,min,max] of (k[0]==='v'?[['defaultOffroadPercent',0,100]]:[['offroadPercent',0,100],['engineMinutes',1,600000]]))
@@ -695,7 +780,7 @@ function garage(fleet,entries){
     <span><small>Ausgaben</small><b class="accent">${eur(cost)}</b></span>
    </div>
    <div class="row actions920">
-    <button data-book="${id}">Tankbuch</button>
+    <button data-book="${id}">Tankbuch</button><button data-service812="${id}">Wartungsbuch</button>
    </div>
   </article>`
  }).join('')
@@ -1262,12 +1347,13 @@ function stats910(){
  const select=(name,label,opts,value)=>'<label>'+label+list(name,opts,value)+'</label>'
  const input=(key,title)=>'<label>'+title+'<input type="date" id="'+key+'" value="'+esc(pro[key])+'"></label>'
  view.innerHTML=`
- <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button>${exportMenu997([['pdf','PDF-Bericht',!fleet.length],['excel','Excel-Export',!result?.entryCount]])}</div></div>
+ <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="annual812" type="button">Jahresrückblick</button><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button>${exportMenu997([['pdf','PDF-Bericht',!fleet.length],['excel','Excel-Export',!result?.entryCount]])}</div></div>
  ${vehicleRail986(fleet)}
  <div class="statsFilters960 vehicleDates986">${input('from','Von')}${input('to','Bis')}${select('preset960','Zeitraum',[['custom','Benutzerdefiniert'],...presets],pro.preset)}</div>
  <div class="row presets960">${presets.filter(([k])=>['30','month','year','all'].includes(k)).map(([k,t])=>`<button data-preset960="${k}" aria-pressed="${pro.preset===k}">${t}</button>`).join('')}</div>
  <div id="statsBody960"></div>`
  bindExport997('pdf',()=>openPdfReport996(car,pro.from,pro.to))
+ $('#annual812').onclick=annual812
  $('#basic91').onclick=()=>{classic=true;render()}
  $('[name=preset960]').onchange=e=>{pro.preset=e.target.value;render()}
  for(const k of ['from','to'])$('#'+k).onchange=e=>{pro[k]=e.target.value;pro.preset='custom';render()}
@@ -2930,7 +3016,7 @@ function about984(){
  const logo984=root.dataset.foxLogo?'<img class="aboutLogo984" src="'+esc(root.dataset.foxLogo)+'" alt="">':logo
  const phone984=root.dataset.androidPreview?'<figure class="phonePreview984"><img loading="lazy" src="'+esc(root.dataset.androidPreview)+'" alt="Illustrative Android-Tankbuchansicht mit Beispieldaten"><figcaption>Android-Illustration · Beispieldaten</figcaption></figure>':''
  const web984=root.dataset.preview?'<details class="aboutWeb984"><summary>Web-App ansehen</summary><figure><img loading="lazy" src="'+esc(root.dataset.preview)+'" alt="Web-Übersicht mit Beispieldaten"><figcaption>Web-Übersicht · Beispieldaten</figcaption></figure></details>':''
- return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version '+esc(appVersion992)+' · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+external('https://github.com/napoweb/TankFuchs-Nextcloud/issues','Fehler melden')+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
+ return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version '+esc(appVersion992)+' · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+'<button type="button" id="feedback812">Feedback</button>'+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
 }
 $('#settings').onclick=()=>{
  const fields='<div class="wide settingsGroup976"><h3>Darstellung</h3></div><label class="wide">Design'+list('design979',themes.map((name,i)=>[String(i),name]),theme979).replace('aria-label="design979"','aria-label="Design"')+'</label><div class="wide settingsGroup976"><h3>Synchronisation</h3></div>'+field('folder','Synchronisationsordner',folder,'text','required')+
@@ -2948,6 +3034,7 @@ $('#settings').onclick=()=>{
   form.querySelector(':scope > [type=submit]').hidden=show
   modal.scrollTop=0
  }
+ $('#feedback812').onclick=()=>{modal.close();feedback812()}
  $('#settingsGeneral984').onclick=()=>showAbout984(false)
  $('#settingsAbout984').onclick=()=>showAbout984(true)
  $('#clearCache976').onclick=()=>run(async()=>{const ok=await clearCache976();thumbs.clear();previewSetting976(false);form.elements.thumb976.value='0';$('#error').textContent=ok?'Lokale Vorschauen und Datenstand gelöscht. Nextcloud-Daten unverändert.':'Browser-Speicher konnte nicht sicher gelöscht werden.'})
@@ -2980,6 +3067,7 @@ root.addEventListener('click',e=>{
  }
  if(b.hasAttribute('data-vehicle986')&&view.contains(b)){selectVehicle986(b.dataset.vehicle986,e.detail===0);return}
  if(tab===2){
+  if(b.dataset.service812){serviceDialog812(b.dataset.service812);return}
   if(b.dataset.garage){garageFilter=b.dataset.garage;if(car&&garageFilter!=='all'&&!!rows[car]?.archived!==(garageFilter==='archive'))car='';render();return}
   if(b.dataset.book){car=b.dataset.book;term=year=month='';tab=0;render();return}
   if(b.dataset.zoomcar){

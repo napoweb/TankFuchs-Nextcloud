@@ -296,6 +296,11 @@ function reportBuild998({fleet,allEntries,from='',to='',charts=true,details=true
      const stock=canisters975(allEntries,id,from,to)
      sections.push(heading('Kanisterverwaltung')+t(['Kraftstoff','Anfang l','Zugang l','Entnahme l','Korrekturen l','Bestand l'],stock.items.map(g=>[g.name,n(g.start/1000,1),n(g.bought/1000,1),n(g.used/1000,1),n(g.correction/1000,1),g.bad?'Prüfen':n(g.end/1000,1)])))
     }
+    if(v.service812){
+     const book=JSON.parse(v.service812)
+     const logs=book.entries.filter(e=>e.kind==='log'&&(!from||e.date>=from)&&(!to||e.date<=to)).sort((a,b)=>a.date.localeCompare(b.date))
+     if(logs.length)sections.push(heading('Wartungsbuch')+t(['Datum','Arbeit','km','h','Kosten €','Werkstatt','Notiz'],logs.map(e=>[reportDate997(e.date,e.date),e.title,n(e.km,0),n(e.minutes==null?null:e.minutes/60,1),n(e.cost==null?null:e.cost/100),e.shop,e.note]))+t(['Wartungskosten gesamt €','Einträge ohne Kostenangabe'],[[n(logs.reduce((sum,e)=>sum+(e.cost||0),0)/100),logs.filter(e=>e.cost==null).length]]))
+    }
     if(details){
      const list=entries.filter(([,f])=>f.vehicleId===id&&(!from||date960(f)>=from)&&(!to||date960(f)<=to)).sort((a,b)=>+a[1].timestamp-+b[1].timestamp||+a[1].odometerKm-+b[1].odometerKm||+a[1].litersMilli-+b[1].litersMilli||+a[1].totalCents-+b[1].totalCents||String(a[1].stationName??'').localeCompare(String(b[1].stationName??''),'de')||a[0].localeCompare(b[0]))
      sections.push(heading('Tankbuch · '+list.length+' Einträge')+t(['Datum','Tankstelle / Vorgang','km-Stand','Liter','Kosten €'],list.map(([,f])=>[reportDate997(date960(f),date960(f)),[f.stationName,+f.reserveMl<0?'Aus Kanister':+f.reserveMl>0&&+f.reserveMl===+f.litersMilli?'Nur Kanister':+f.reserveMl>0?'Tank + Kanister':f.fullTank?'Volltankung':'Teilbetankung'].filter(Boolean).join(' · '),n(+f.odometerKm,0),n(+f.litersMilli/1000,1),n(+f.totalCents/100)])))
