@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.10.2'
+const bundledVersion994='9.10.3'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -1274,7 +1274,7 @@ function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
  '<div class="reportVehicleList997">'+fleet.map(([id,v])=>'<label class="reportChoice997"><input type="checkbox" name="vehicle" value="'+esc(id)+'" '+(!initialCar||id===initialCar?'checked':'')+'>'+(v.photo&&hex.test(v.photo)?'<img alt="" data-report-thumb="'+esc(v.photo)+'">':'')+'<span>'+esc(v.name+(v.archived?' · Archiv':''))+'</span></label>').join('')+'</div>'+
  '</fieldset><label class="reportPeriod997">Zeitraum<select name="preset"><option value="custom">Benutzerdefiniert / aktueller Filter</option><option value="year">Dieses Jahr</option><option value="prevyear">Letztes Jahr</option><option value="month">Dieser Monat</option><option value="prevmonth">Letzter Monat</option><option value="all">Gesamt</option></select></label>'+
  '<div class="reportDates997"><label>Von<input type="date" name="from" value="'+esc(initialFrom)+'"></label><label>Bis<input type="date" name="to" value="'+esc(initialTo)+'"></label></div>'+
- '<fieldset><legend>Inhalte</legend>'+choice('charts','Diagramme')+choice('details','Tankbuch-Einträge')+choice('special','Offroad und Kanister (falls aktiv)')+choice('photos','Fahrzeugfotos')+'</fieldset>'+
+ '<fieldset><legend>Inhalte</legend>'+choice('charts','Diagramme')+choice('details','Tankbuch-Einträge')+choice('special','Offroad und Kanister (falls aktiv)')+choice('photos','Fahrzeugfotos')+choice('hideAddresses','Tankstellenadressen ausblenden',false)+'</fieldset>'+
  '<p class="reportNote997">Kennzahlen, Kraftstoffe und Tankstellen sind immer enthalten.</p><p role="alert" data-error></p><div class="reportActions997"><button type="button" data-cancel>Abbrechen</button><button type="submit" class="cta">Druckvorschau / PDF</button></div></form>'
  root.append(d)
  const form=d.querySelector('form'),el=form.elements,checks=[...form.querySelectorAll('[name=vehicle]')]
@@ -1300,11 +1300,12 @@ function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
   try{
    let logo=''
    try{const u=new URL(root.dataset.foxLogo,location.href);if(u.origin===location.origin&&/^https?:$/.test(u.protocol))logo=u.href}catch{}
-   w.document.open();w.document.write(reportBuild998({fleet:chosen,allEntries:Object.entries(rows).filter(([id])=>id[0]==='f'),from,to,charts:el.charts.checked,details:el.details.checked,special:el.special.checked,photos:el.photos.checked,platform:'Nextcloud',version:appVersion992,logo,created:new Date().toLocaleString('de-DE')}));w.document.close()
+   w.document.open();w.document.write(reportBuild998({fleet:chosen,allEntries:Object.entries(rows).filter(([id])=>id[0]==='f'),from,to,charts:el.charts.checked,details:el.details.checked,special:el.special.checked,photos:el.photos.checked,hideAddresses:el.hideAddresses.checked,platform:'Nextcloud',version:appVersion992,logo,created:new Date().toLocaleString('de-DE')}));w.document.close()
    const button=w.document.createElement('button');button.textContent='Drucken / als PDF speichern';button.onclick=()=>w.print()
    const bar=w.document.createElement('div');bar.className='printbar'
    const hint=w.document.createElement('small');hint.textContent='A4 · Druckvorschau'
-   bar.append(button,hint);w.document.body.prepend(bar)
+   const privacy=w.document.createElement('small');privacy.textContent='Für PDFs ohne Serveradresse im Druckdialog „Kopf- und Fußzeilen“ ausschalten.'
+   bar.append(button,hint,privacy);w.document.body.prepend(bar)
    const photoNodes=[...w.document.querySelectorAll('[data-report-photo]')]
    if(photoNodes.length){
     button.disabled=true;hint.textContent='Fahrzeugfotos werden geladen …'
