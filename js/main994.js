@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.10.1'
+const bundledVersion994='9.10.2'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -135,7 +135,12 @@ function serviceDialog812(id){
   }
   submit=async()=>{if(editId)err('Bitte zuerst den Eintrag übernehmen oder abbrechen.');updateHours();if(head!==base||folder!==scope||rows[id]?.service812!==original)err('Zwischenzeitlich geändert. Bitte neu öffnen.');const data=JSON.stringify(book);serviceBook812(data);await write(id,{...rows[id],service812:data})}
  }
- openDialog('Wartungsbuch · '+v.name,'',true);draw()
+ openDialog('Wartungsbuch · '+v.name,'',true)
+ const badge=document.createElement('span')
+ badge.className='serviceBeta814'
+ badge.textContent='BETA'
+ modal.querySelector('h2').append(' ',badge)
+ draw()
 }
 function feedback812(){
  openDialog('Feedback','<label class="wide">Art<select id="fbKind812"><option>Fehler</option><option>Idee</option></select></label><label class="wide">Kurzbeschreibung<input id="fbTitle812" maxlength="100"></label><label class="wide">Beschreibung<textarea id="fbBody812" maxlength="2000" rows="5"></textarea></label><small class="wide">Keine Zugangsdaten, API-Keys oder Tankdaten anhängen. GitHub-Meldungen sind öffentlich und benötigen ein Konto.</small><button type="button" id="fbMail812">Per E-Mail senden</button><button type="button" id="fbGit812">Auf GitHub melden</button><button type="button" id="fbCopy812">Text kopieren</button>',false)
@@ -765,7 +770,7 @@ function garage(fleet,entries){
     <span><small>Ausgaben</small><b class="accent">${eur(cost)}</b></span>
    </div>
    <div class="row actions920">
-    <button data-book="${id}">Tankbuch</button><button data-service812="${id}">Wartungsbuch</button>
+    <button data-book="${id}">Tankbuch</button><button data-service812="${id}">Wartungsbuch <span class="serviceBeta814">BETA</span></button>
    </div>
   </article>`
  }).join('')
