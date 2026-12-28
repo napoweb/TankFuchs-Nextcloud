@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.10.3'
+const bundledVersion994='9.11.0'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -82,7 +82,7 @@ function serviceBook812(raw){
  const x=JSON.parse(raw),int=(v,m)=>v==null||Number.isSafeInteger(v)&&v>=0&&v<=m
  const str=(v,m)=>typeof v==='string'&&v.length<=m
  const day=v=>v==null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>='1900-01-01'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v
- if(!x||typeof x.enabled!=='boolean'||!int(x.hours,600000000)||!Array.isArray(x.entries)||x.entries.length>150)throw Error('Ungültiges Wartungsbuch')
+ if(!x||typeof x.enabled!=='boolean'||!int(x.hoursAt,253402300799999)||!int(x.hours,600000000)||!Array.isArray(x.entries)||x.entries.length>150)throw Error('Ungültiges Wartungsbuch')
  const seen=new Set()
  for(const e of x.entries){
   if(!e||!str(e.id,64)||!/^[a-zA-Z0-9-]{1,64}$/.test(e.id)||seen.has(e.id)||!['log','plan'].includes(e.kind)||!str(e.title,100)||!e.title.trim()||!day(e.date)||!int(e.km,100000000)||!int(e.minutes,600000000)||!int(e.cost,1000000000)||!str(e.shop,120)||!str(e.note,500)||!int(e.repeatMonths,120)||!int(e.repeatKm,1000000)||!int(e.repeatMinutes,600000)||e.repeatMonths===0||e.repeatKm===0||e.repeatMinutes===0||(e.repeatMonths!=null&&e.date==null)||(e.repeatKm!=null&&e.km==null)||(e.repeatMinutes!=null&&e.minutes==null)||(e.kind==='log'?e.date==null:e.date==null&&e.km==null&&e.minutes==null))throw Error('Ungültiger Wartungseintrag')
@@ -93,6 +93,8 @@ function serviceBook812(raw){
 function serviceDialog812(id){
  const v=rows[id],original=v.service812,base=head,scope=folder
  let book=serviceBook812(original),editId=null
+ const meter=meter880(book,fills(),id),originalMinutes=meter.minutes
+ book.hours=originalMinutes
  const number=(name,label,value,step='1')=>'<label>'+label+'<input name="'+name+'" type="number" min="0" step="'+step+'" value="'+esc(value??'')+'"></label>'
  const draw=()=>{
   const odo=vehicleMetrics(id,v,fills()).odo
@@ -101,7 +103,7 @@ function serviceDialog812(id){
    const due=e.kind==='plan'&&((e.date&&e.date<=date)||(e.km!=null&&odo!=null&&+odo>=e.km)||(e.minutes!=null&&book.hours!=null&&book.hours>=e.minutes))
    return '<div class="box"><strong>'+esc(e.title)+'</strong><p>'+esc([e.kind==='plan'?(due?'Fällig':'Geplant'):'Wartung',e.date,e.km==null?null:e.km+' km',e.minutes==null?null:e.minutes/60+' h',e.cost==null?null:eur(e.cost)].filter(x=>x!=null).join(' · '))+'</p>'+esc(e.shop)+' '+esc(e.note)+(writable?'<div class="row"><button type="button" data-serviceedit="'+esc(e.id)+'">Bearbeiten</button>'+(e.kind==='plan'?'<button type="button" data-servicedone="'+esc(e.id)+'">Erledigt</button>':'')+'<button type="button" data-serviceremove="'+esc(e.id)+'">Entfernen</button></div>':'')+'</div>'
   }).join('')
-  form.innerHTML='<div class="wide"><label><input id="serviceEnabled812" type="checkbox" '+(book.enabled?'checked':'')+(writable?'':' disabled')+'> Wartungsbuch aktiv</label></div>'+number('hours','Betriebsstundenzähler (h)',book.hours==null?'':book.hours/60,'any')+'<div class="wide">'+rowsHtml+'</div>'+(writable?'<div class="wide row"><button type="button" id="newLog812">+ Wartung</button><button type="button" id="newPlan812">+ Erinnerung</button></div><div id="serviceEdit812" class="wide"></div><button class="wide cta" type="submit">Speichern</button>':'<small class="wide">Zum Ändern den Bearbeitungsmodus aktivieren.</small>')
+  form.innerHTML='<div class="wide"><label><input id="serviceEnabled812" type="checkbox" '+(book.enabled?'checked':'')+(writable?'':' disabled')+'> Wartungsbuch aktiv</label></div>'+number('hours','Betriebsstundenzähler (h)',book.hours==null?'':book.hours/60,'any')+'<div class="wide">'+(meter.gap?'Laufzeiten fehlen. Stand vor der nächsten Ablesung korrigieren.':'Stand bei der letzten Tankung. Neue Laufzeiten werden addiert.')+rowsHtml+'</div>'+(writable?'<div class="wide row"><button type="button" id="newLog812">+ Wartung</button><button type="button" id="newPlan812">+ Erinnerung</button></div><div id="serviceEdit812" class="wide"></div><button class="wide cta" type="submit">Speichern</button>':'<small class="wide">Zum Ändern den Bearbeitungsmodus aktivieren.</small>')
   $('#serviceEnabled812').onchange=e=>book.enabled=e.target.checked
   form.elements.hours.disabled=!writable
   const updateHours=()=>{const h=form.elements.hours.value;book.hours=h===''?null:Math.round(Number(h)*60)}
@@ -133,7 +135,9 @@ function serviceDialog812(id){
    }catch(e){$('#error').textContent=e.message}})
    form.querySelectorAll('[data-serviceremove]').forEach(b=>b.onclick=()=>{if(confirm('Eintrag entfernen? Erst Speichern übernimmt die Änderung.')){book.entries=book.entries.filter(e=>e.id!==b.dataset.serviceremove);draw()}})
   }
-  submit=async()=>{if(editId)err('Bitte zuerst den Eintrag übernehmen oder abbrechen.');updateHours();if(head!==base||folder!==scope||rows[id]?.service812!==original)err('Zwischenzeitlich geändert. Bitte neu öffnen.');const data=JSON.stringify(book);serviceBook812(data);await write(id,{...rows[id],service812:data})}
+  submit=async()=>{if(editId)err('Bitte zuerst den Eintrag übernehmen oder abbrechen.');updateHours();if(head!==base||folder!==scope||rows[id]?.service812!==original)err('Zwischenzeitlich geändert. Bitte neu öffnen.');const raw=serviceBook812(original)
+   const change=book.hours!==originalMinutes||raw.hoursAt==null&&book.hours!=null
+   const data=JSON.stringify({...book,hours:change?book.hours:raw.hours,hoursAt:change?(book.hours==null?null:meter.last):raw.hoursAt});serviceBook812(data);await write(id,{...rows[id],service812:data})}
  }
  openDialog('Wartungsbuch · '+v.name,'',true)
  const badge=document.createElement('span')
@@ -1264,6 +1268,16 @@ function bookPdfRange997(y,m){
  if(/^\d{4}-\d{2}$/.test(m))return [m+'-01',shift960(month960(m+'-01',1),-1)]
  return y?[y+'-01-01',y+'-12-31']:['','']
 }
+function openRecap880(selected){
+ const fleet=cars()
+ if(!fleet.length)return
+ const d=document.createElement('dialog')
+ d.className='reportDialog997'
+ root.append(d)
+ d.addEventListener('close',()=>d.remove(),{once:true})
+ d.showModal()
+ recap880(d,{fleet,selected,allEntries:fills(),photo:h=>{const node=document.createElement('img');node.dataset.image=h;return photo(h,node)}})
+}
 function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
  const fleet=cars(),entries=fills()
  if(!fleet.length){message('Bitte zuerst ein Fahrzeug anlegen.');return}
@@ -1274,7 +1288,7 @@ function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
  '<div class="reportVehicleList997">'+fleet.map(([id,v])=>'<label class="reportChoice997"><input type="checkbox" name="vehicle" value="'+esc(id)+'" '+(!initialCar||id===initialCar?'checked':'')+'>'+(v.photo&&hex.test(v.photo)?'<img alt="" data-report-thumb="'+esc(v.photo)+'">':'')+'<span>'+esc(v.name+(v.archived?' · Archiv':''))+'</span></label>').join('')+'</div>'+
  '</fieldset><label class="reportPeriod997">Zeitraum<select name="preset"><option value="custom">Benutzerdefiniert / aktueller Filter</option><option value="year">Dieses Jahr</option><option value="prevyear">Letztes Jahr</option><option value="month">Dieser Monat</option><option value="prevmonth">Letzter Monat</option><option value="all">Gesamt</option></select></label>'+
  '<div class="reportDates997"><label>Von<input type="date" name="from" value="'+esc(initialFrom)+'"></label><label>Bis<input type="date" name="to" value="'+esc(initialTo)+'"></label></div>'+
- '<fieldset><legend>Inhalte</legend>'+choice('charts','Diagramme')+choice('details','Tankbuch-Einträge')+choice('special','Offroad und Kanister (falls aktiv)')+choice('photos','Fahrzeugfotos')+choice('hideAddresses','Tankstellenadressen ausblenden',false)+'</fieldset>'+
+ '<fieldset><legend>Inhalte</legend>'+choice('charts','Diagramme')+choice('details','Tankbuch-Einträge')+choice('special','Offroad und Kanister (falls aktiv)')+choice('photos','Fahrzeugfotos')+choice('records','Rekorde im gewählten Zeitraum',false)+choice('hideAddresses','Tankstellenadressen ausblenden',false)+'</fieldset>'+
  '<p class="reportNote997">Kennzahlen, Kraftstoffe und Tankstellen sind immer enthalten.</p><p role="alert" data-error></p><div class="reportActions997"><button type="button" data-cancel>Abbrechen</button><button type="submit" class="cta">Druckvorschau / PDF</button></div></form>'
  root.append(d)
  const form=d.querySelector('form'),el=form.elements,checks=[...form.querySelectorAll('[name=vehicle]')]
@@ -1300,17 +1314,19 @@ function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
   try{
    let logo=''
    try{const u=new URL(root.dataset.foxLogo,location.href);if(u.origin===location.origin&&/^https?:$/.test(u.protocol))logo=u.href}catch{}
-   w.document.open();w.document.write(reportBuild998({fleet:chosen,allEntries:Object.entries(rows).filter(([id])=>id[0]==='f'),from,to,charts:el.charts.checked,details:el.details.checked,special:el.special.checked,photos:el.photos.checked,hideAddresses:el.hideAddresses.checked,platform:'Nextcloud',version:appVersion992,logo,created:new Date().toLocaleString('de-DE')}));w.document.close()
-   const button=w.document.createElement('button');button.textContent='Drucken / als PDF speichern';button.onclick=()=>w.print()
+   w.document.open();w.document.write(reportBuild998({fleet:chosen,allEntries:Object.entries(rows).filter(([id])=>id[0]==='f'),from,to,charts:el.charts.checked,details:el.details.checked,special:el.special.checked,photos:el.photos.checked,records:el.records.checked,hideAddresses:el.hideAddresses.checked,platform:'Nextcloud',version:appVersion992,logo,created:new Date().toLocaleString('de-DE')}));w.document.close()
+   const button=w.document.createElement('button');button.textContent='Drucken / als PDF speichern';button.onclick=()=>{paginate880(w.document);w.print()}
    const bar=w.document.createElement('div');bar.className='printbar'
    const hint=w.document.createElement('small');hint.textContent='A4 · Druckvorschau'
    const privacy=w.document.createElement('small');privacy.textContent='Für PDFs ohne Serveradresse im Druckdialog „Kopf- und Fußzeilen“ ausschalten.'
    bar.append(button,hint,privacy);w.document.body.prepend(bar)
+   const prepare=()=>{if(!w.closed){paginate880(w.document);if(w.document.querySelector('.sheet880'))hint.textContent='A4 · Seitenzahlen unten mittig'}}
    const photoNodes=[...w.document.querySelectorAll('[data-report-photo]')]
+   if(!photoNodes.length)prepare()
    if(photoNodes.length){
     button.disabled=true;hint.textContent='Fahrzeugfotos werden geladen …'
     let timedOut=false
-    const timeout=setTimeout(()=>{timedOut=true;if(!w.closed){button.disabled=false;hint.textContent='A4 · Nicht alle Fahrzeugfotos verfügbar'}},10000)
+    const timeout=setTimeout(()=>{timedOut=true;if(!w.closed){prepare();button.disabled=false;hint.textContent='A4 · Nicht alle Fahrzeugfotos verfügbar'}},10000)
     Promise.all(photoNodes.map(async img=>{
      const src=reportPhotoData997(await photoPromises.get(img.dataset.reportPhoto))
      if(!src||timedOut||w.closed)return false
@@ -1319,7 +1335,7 @@ function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
      if(timedOut||w.closed)return false
      img.hidden=false
      return true
-    })).then(results=>{clearTimeout(timeout);if(!timedOut&&!w.closed){button.disabled=false;hint.textContent=results.every(Boolean)?'A4 · Druckvorschau':'A4 · Nicht alle Fahrzeugfotos verfügbar'}}).catch(()=>{clearTimeout(timeout);if(!w.closed){button.disabled=false;hint.textContent='A4 · Nicht alle Fahrzeugfotos verfügbar'}})
+    })).then(results=>{clearTimeout(timeout);if(!timedOut&&!w.closed){prepare();button.disabled=false;hint.textContent=results.every(Boolean)?'A4 · Druckvorschau':'A4 · Nicht alle Fahrzeugfotos verfügbar'}}).catch(()=>{clearTimeout(timeout);if(!w.closed){prepare();button.disabled=false;hint.textContent='A4 · Nicht alle Fahrzeugfotos verfügbar'}})
    }
    d.close()
   }catch(e){w.close();error.textContent='Bericht konnte nicht erstellt werden.';console.error(e)}
@@ -1338,11 +1354,13 @@ function stats910(){
  const select=(name,label,opts,value)=>'<label>'+label+list(name,opts,value)+'</label>'
  const input=(key,title)=>'<label>'+title+'<input type="date" id="'+key+'" value="'+esc(pro[key])+'"></label>'
  view.innerHTML=`
- <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button>${exportMenu997([['pdf','PDF-Bericht',!fleet.length],['excel','Excel-Export',!result?.entryCount]])}</div></div>
+ <div class="row spread"><h1>Statistik Pro</h1><div class="row"><button id="quadFromStats975" data-tab="7">Quad &amp; Motorrad</button><button id="basic91">Basisansicht</button>${exportMenu997([['recap','Rückblick als Bild'],['pdf','PDF-Bericht',!fleet.length],['excel','Excel-Export',!result?.entryCount]])}</div></div>
  ${vehicleRail986(fleet)}
  <div class="statsFilters960 vehicleDates986">${input('from','Von')}${input('to','Bis')}${select('preset960','Zeitraum',[['custom','Benutzerdefiniert'],...presets],pro.preset)}</div>
  <div class="row presets960">${presets.filter(([k])=>['30','month','year','all'].includes(k)).map(([k,t])=>`<button data-preset960="${k}" aria-pressed="${pro.preset===k}">${t}</button>`).join('')}</div>
  <div id="statsBody960"></div>`
+ bindExport997('recap',()=>openRecap880(car))
+ if(car&&rows[car])$('#statsBody960').insertAdjacentHTML('beforebegin',milestones880(car,rows[car],entries))
  bindExport997('pdf',()=>openPdfReport996(car,pro.from,pro.to))
  $('#basic91').onclick=()=>{classic=true;render()}
  $('[name=preset960]').onchange=e=>{pro.preset=e.target.value;render()}
@@ -2581,7 +2599,9 @@ function quadPage975(fleet,entries){
  if(s.preset!=='custom'){[s.from,s.to]=range960(['all','30','365','month','year'].includes(s.preset)?s.preset:'all')}
  try{localStorage.setItem(quadPref975,JSON.stringify(s))}catch{}
  const inside=d=>(!s.from||d>=s.from)&&(!s.to||d<=s.to)
- view.innerHTML='<div class="row spread"><h1>Quad &amp; Motorrad</h1><div class="row"><button data-tab="1">Statistik Pro</button>'+exportMenu997([['pdf','PDF-Bericht']])+'</div></div>'+vehicleRail986(fleet,vid,false)+'<div class="statsFilters960 quadFilters975 vehicleDates986"><label>Von<input id="quadFrom975" type="date" value="'+esc(s.from)+'"></label><label>Bis<input id="quadTo975" type="date" value="'+esc(s.to)+'"></label><label>Zeitraum'+list('preset975',[['all','Gesamt'],['30','30 Tage'],['365','365 Tage'],['month','Dieser Monat'],['year','Dieses Jahr'],['custom','Benutzerdefiniert']],s.preset)+'</label></div><div id="quadBody975"></div>'
+ view.innerHTML='<div class="row spread"><h1>Quad &amp; Motorrad</h1><div class="row"><button data-tab="1">Statistik Pro</button>'+exportMenu997([['recap','Rückblick als Bild'],['pdf','PDF-Bericht']])+'</div></div>'+vehicleRail986(fleet,vid,false)+'<div class="statsFilters960 quadFilters975 vehicleDates986"><label>Von<input id="quadFrom975" type="date" value="'+esc(s.from)+'"></label><label>Bis<input id="quadTo975" type="date" value="'+esc(s.to)+'"></label><label>Zeitraum'+list('preset975',[['all','Gesamt'],['30','30 Tage'],['365','365 Tage'],['month','Dieser Monat'],['year','Dieses Jahr'],['custom','Benutzerdefiniert']],s.preset)+'</label></div><div id="quadBody975"></div>'
+ bindExport997('recap',()=>openRecap880(vid))
+ $('#quadBody975').insertAdjacentHTML('beforebegin',milestones880(vid,v,fills()))
  bindExport997('pdf',()=>openPdfReport996(vid,s.from,s.to))
  $('[name=preset975]').onchange=e=>{s.preset=e.target.value;render()}
  $('#quadFrom975').onchange=e=>{s.from=e.target.value;s.preset='custom';render()}
@@ -2638,7 +2658,7 @@ function renderContent986(){
   return
  }
  let csvItems950=null
- let html='<div class="row spread"><h1>'+names[tab]+'</h1><div class="row"><button class="cta" data-new="'+(tab===2||!fleet.some(([,v])=>!v.archived)?'v">+ Fahrzeug':'f">+ Tankung')+'</button>'+(tab===0||tab===1?exportMenu997(tab===0?[['pdf','PDF-Bericht',!fleet.length],['csv','CSV-Export']]:[['pdf','PDF-Bericht',!fleet.length]]):'')+'</div></div>'
+ let html='<div class="row spread"><h1>'+names[tab]+'</h1><div class="row"><button class="cta" data-new="'+(tab===2||!fleet.some(([,v])=>!v.archived)?'v">+ Fahrzeug':'f">+ Tankung')+'</button>'+(tab===0||tab===1?exportMenu997(tab===0?[['recap','Rückblick als Bild'],['pdf','PDF-Bericht',!fleet.length],['csv','CSV-Export']]:[['recap','Rückblick als Bild'],['pdf','PDF-Bericht',!fleet.length]]):'')+'</div></div>'
  if(tab===4)html+=supportBanner982(support982)
  if(tab===4)html+=dashboard(fleet,entries);else if(tab===2){
   html+=garage(fleet,entries)
@@ -2673,6 +2693,7 @@ function renderContent986(){
  
 
  view.innerHTML=html
+ if(tab===0||tab===1)bindExport997('recap',()=>openRecap880(car))
  if(tab===0||tab===1)bindExport997('pdf',()=>openPdfReport996(car,...bookPdfRange997(year,month)))
  if(csvItems950){const button=view.querySelector('[data-export997=csv]');if(button)button.disabled=!csvItems950.length;bindExport997('csv',()=>exportCsv950(csvItems950))}
 
@@ -2845,6 +2866,9 @@ function edit(key){
  let body=''
  if(isCar){
   body=field('name','Fahrzeugname',v.name,'text','required maxlength="100"')+fuelSelector978(old?v.fuelType:'Super E5',false)+yn('offroad','Fahrprofil Offroad',v.offroad)+yn('canister','Kanister',v.canister)+field('note','Notiz',v.vehicleNote,'text','maxlength="2000"')+'<label>Status'+list('archived',[['0',v.archived?'Wiederherstellen':'Aktiv'],['1',v.archived?'Archiviert':'Archivieren']],v.archived?'1':'0')+'</label>'
+  const counter=meter880(serviceBook812(v.service812),fills(),key)
+  if(counter.gap)body+='<label><input type="checkbox" name="reset880"> Stand trotz fehlender Laufzeiten bestätigen</label>'
+  body+=field('counter880','Betriebsstunden bei letzter Tankung (h)',counter.minutes==null?'':(counter.minutes/60).toFixed(2),'number','min="0" max="10000000" step="0.01"')+'<div class="wide muted">'+(counter.gap?'Laufzeiten fehlen. Bitte Stand prüfen. ':'')+'Optionaler Startwert oder Korrektur. Laufzeiten ab der nächsten Tankung werden addiert.</div>'
   body+=field('capacity','Tankvolumen (l)',v.capacityMl==null?'':v.capacityMl/1000,'number','min="0.001" max="10000" step="0.001"')+field('warning','Reservewarnung (l)',v.warningMl==null?'':v.warningMl/1000,'number','min="0" max="10000" step="0.001"')+field('startKm','Start-Kilometerstand',v.startKm??'','number','min="0" max="99999999" step="1"')+field('startAt','Startdatum und Uhrzeit',v.startAt==null?'':day(v.startAt),'datetime-local')
  }else{
   body=(locked?'<div class="wide">'+esc(rows[v.vehicleId].name)+' · '+esc(v.fuelType)+'</div>':'<label class="wide">Fahrzeug'+list('vehicle',cars().filter(([k,x])=>!x.archived||k===v.vehicleId).map(([k,x])=>[k,x.name]),v.vehicleId||defaultCar)+'</label>')
@@ -2853,7 +2877,7 @@ function edit(key){
   if(!v.balanceOnly&&!(Number(v.reserveMl)>0&&Number(v.reserveMl)===Number(v.litersMilli))){
    const opts=(name,label,options,value)=>'<label>'+label+list(name,[['','Keine Angabe'],...Object.entries(options)],value||'')+'</label>'
    const t=v.trip||{},sw={on:'An',off:'Aus'}
-   body+=driveEditor991()+'<div class="wide" id="hours987">'+field('engineHours','Motorlaufzeit seit letzter Tankung (h)',v.engineMinutes==null?'':(Number(v.engineMinutes)/60).toFixed(2),'number','min="0.01" max="10000" step="0.01"')+'</div>'
+   body+=driveEditor991()+'<div class="wide" id="hours987"><span data-meter880></span><label>Angabe'+list('mode880',[['duration','Laufzeit seit letzter Tankung'],['total','Neuer Zählerstand']],'duration')+'</label>'+field('engineHours','Betriebsstunden (h)',v.engineMinutes==null?'':(Number(v.engineMinutes)/60).toFixed(2),'number','min="0.01" max="10000" step="0.01"')+'</div>'
    body+=opts('route','Streckenprofil',quadRoute975,t.route)+opts('style','Fahrstil',quadStyle975,t.style)+opts('tires','Reifen',quadTires975,t.tires)+opts('ac','Klimaanlage',sw,t.ac)+opts('trailer','Anhänger',sw,t.trailer)+opts('heater','Heizung',sw,t.heater)
    for(const [name,label,min,max] of [['temp','Temperatur (°C)',-100,100],['consumption','Bordcomputer (l/100 km)',0,999.9],['speed','Ø Geschwindigkeit (km/h)',0,500]])body+=field(name,label,t[name]==null?'':Number(t[name])/10,'number','min="'+min+'" max="'+max+'" step="0.1"')
    body+='<label class="wide">Fahrtnotiz<textarea name="tripNote" maxlength="2000" rows="2">'+esc(t.note??'')+'</textarea></label>'
@@ -2883,7 +2907,18 @@ function edit(key){
   const active=()=>rows[currentId()]?.offroad===true||v.offroadPercent!=null||v.engineMinutes!=null||v.terrain!=null||v.driveProfile877!=null
   const initial=()=>old?rowProfile991(v):lastProfile991(fills(),currentId(),rows[currentId()])
   const editor=setupDrive991(initial(),active,!!old,v.terrain)
-  const hours=()=>{editor.refresh();form.querySelector('#hours987').hidden=!active();form.elements.engineHours.disabled=!active()}
+  const hours=()=>{
+   editor.refresh()
+   const id=currentId(),book=serviceBook812(rows[id]?.service812),m=meter880(book,fills(),id)
+   const visible=active()||m.minutes!=null
+   form.querySelector('#hours987').hidden=!visible
+   form.elements.engineHours.disabled=!visible
+   form.elements.mode880.disabled=!!old||m.gap||m.minutes==null||book.hoursAt==null
+   form.elements.mode880.value='duration'
+   form.querySelector('[data-meter880]').textContent=m.minutes==null?'Startwert in der Fahrzeugverwaltung eintragen.':'Stand: '+num(m.minutes/60,2)+' h'+(m.gap||book.hoursAt==null?' · bitte in der Fahrzeugverwaltung bestätigen':'')
+  }
+  form.elements.mode880.onchange=()=>{form.elements.engineHours.value='';form.elements.engineHours.max=form.elements.mode880.value==='total'?10000000:10000}
+  form.elements.vehicle?.addEventListener('change',()=>{if(!old)form.elements.engineHours.value=''})
   form.elements.vehicle?.addEventListener('change',()=>{if(!old)editor.reset(initial());hours()});hours()
  }
  if(!isCar&&!locked&&!old){let last=rows[defaultCar]?.fuelType??'';form.elements.vehicle.onchange=()=>{if(fuel&&!fuel.isCustom()&&fuel.value()===last)fuel.set(rows[form.elements.vehicle.value]?.fuelType??'');last=rows[form.elements.vehicle.value]?.fuelType??''}}
@@ -2929,6 +2964,12 @@ function edit(key){
    if(!a.name.trim()||!a.fuel.trim())err('Name und Kraftstoff fehlen.')
    obj={name:a.name.trim(),fuelType:a.fuel,photo:null,offroad:false,canister:false,startKm:null,startAt:null,capacityMl:null,warningMl:null,vehicleNote:null,archived:false,...v}
     if(a.warning!==''&&(a.capacity===''||+a.warning>=+a.capacity))err('Reservewarnung muss kleiner als der Tankinhalt sein.')
+   const book=serviceBook812(v.service812),counter=meter880(book,fills(),key)
+   const value=a.counter880===''?null:Math.round(Number(a.counter880)*60)
+   if(value!==counter.minutes||(book.hoursAt==null||a.reset880==="on")&&value!=null){
+    obj.service812=JSON.stringify({...book,hours:value,hoursAt:value==null?null:counter.last})
+    serviceBook812(obj.service812)
+   }
    const optional=(k,f)=>a[k]===''?null:String(f(+a[k]))
    Object.assign(obj,{capacityMl:optional('capacity',x=>Math.round(x*1000)),warningMl:optional('warning',x=>Math.round(x*1000)),startKm:optional('startKm',x=>x),startAt:a.startAt?(v.startAt!=null&&day(v.startAt)===a.startAt?v.startAt:String(+new Date(a.startAt))):null})
   Object.assign(obj,{name:a.name.trim(),fuelType:a.fuel,offroad:a.offroad==='1',canister:a.canister==='1',archived:a.archived==='1',vehicleNote:a.note.trim()||null})
@@ -2947,7 +2988,13 @@ function edit(key){
     if(a.driveProfile877===''){delete obj.driveProfile877;delete obj.offroadPercent;obj.terrain=null}
     else {const p=parseProfile991(a.driveProfile877);if(!p)err('Fahrprofil prüfen.');obj.driveProfile877=p.encoded;obj.offroadPercent=String(p.offroad);obj.terrain=p.terrain}
    }
-   if(a.engineHours!==undefined){if(a.engineHours==='')delete obj.engineMinutes;else{const m=Math.round(Number(a.engineHours)*60);if(!Number.isSafeInteger(m)||m<1||m>600000)err('Motorlaufzeit prüfen.');obj.engineMinutes=String(m)}}
+   if(a.engineHours!==undefined){if(a.engineHours==='')delete obj.engineMinutes;else{let m=Math.round(Number(a.engineHours)*60)
+    if(a.mode880==='total'){
+     const book=serviceBook812(rows[obj.vehicleId].service812),meter=meter880(book,fills(),obj.vehicleId)
+     if(old||book.hoursAt==null||meter.minutes==null||meter.gap||+obj.timestamp<=Math.max(meter.last,meter.anchor))err('Bitte zuerst den Zählerstand prüfen oder Laufzeit eingeben.')
+     m-=meter.minutes
+    }
+    if(!Number.isSafeInteger(m)||m<1||m>600000)err('Motorlaufzeit prüfen.');obj.engineMinutes=String(m)}}
    if(!(Number(v.reserveMl)<0)){
     for(const [key,value] of [['stationName',a.station],['stationStreet',a.street],['stationPostalCode',a.postal],['stationCity',a.city]])obj[key]=value.trim()||null
     if(old&&['stationName','stationStreet','stationPostalCode','stationCity'].some(k=>text970(obj[k])!==text970(v[k]))){obj.stationLatitude=null;obj.stationLongitude=null}

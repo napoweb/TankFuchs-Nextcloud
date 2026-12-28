@@ -45,8 +45,8 @@ function reportDocument996({platform="Nextcloud",version,logo,created,period,veh
  // Only a URL explicitly validated by the caller is allowed here. The screen
  // preview is A4-width; the browser handles actual paper pagination.
  return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TankFuchs – Fahrzeugbericht</title><style>'+
- '@page{size:A4;margin:15mm 13mm 18mm;@top-left{content:"TankFuchs · Fahrzeugbericht";font:9pt system-ui;color:#bd5a25}@bottom-left{content:"TankFuchs '+String(platform+' '+version).replace(/[^a-zA-Z0-9. ]/g,'')+'";font:9pt system-ui;color:#5a6870}@bottom-right{content:"Seite " counter(page) " / " counter(pages);font:9pt system-ui;color:#5a6870}}'+
- '@page :first{@top-left{content:none}}*{box-sizing:border-box}html{background:#e5e9ec}body{font:10.5pt/1.45 system-ui,Arial,sans-serif;color:#172c39;margin:0}'+
+ '@page{size:A4;margin:15mm 13mm 18mm;@bottom-center{content:"Seite " counter(page) " / " counter(pages);font:9pt system-ui;color:#5a6870}}'+
+ '*{box-sizing:border-box}html{background:#e5e9ec}body{font:10.5pt/1.45 system-ui,Arial,sans-serif;color:#172c39;margin:0}'+
  '.paper{width:210mm;max-width:100%;margin:16px auto 36px;background:white;padding:15mm 13mm 18mm;min-height:297mm;box-shadow:0 4px 24px #172c3922}'+
  'header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #bd5a25;padding:0 0 12px;margin-bottom:16px}header img{width:48px;height:48px;object-fit:contain;flex:none}header h1{font-size:23pt;color:#bd5a25;margin:0;line-height:1.15}'+
  'h2{font-size:15pt;border-bottom:1px solid #aeb8bf;padding-bottom:5px;margin:17px 0 9px}h3{font-size:11.5pt;margin:16px 0 6px}h2,h3,.vehicleHeading{break-after:avoid;page-break-after:avoid}p{margin:6px 0;overflow-wrap:anywhere}.meta,.muted{color:#52616a;font-size:9pt}'+
@@ -351,7 +351,7 @@ function annualReport813(fleet,entries,from,to,current,charts,entriesForCosts){
  return {html,comparison:showYearChart}
 }
 
-function reportBuild998({fleet,allEntries,from='',to='',charts=true,details=true,special=true,photos=true,hideAddresses=false,photoData={},platform='Nextcloud',version,logo='',created}){
+function reportBuild998({fleet,allEntries,from='',to='',charts=true,details=true,special=true,photos=true,records=false,hideAddresses=false,photoData={},platform='Nextcloud',version,logo='',created}){
  const {analyze960,row960,empty960,usage987,date960,canisters975,profileTypes991,profileColors991}=reportCalc998
  const chosen=fleet.slice().sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')||a[0].localeCompare(b[0]))
  const entries=allEntries.filter(([,f])=>!f.balanceOnly).map(([id,f])=>hideAddresses?[id,{...f,stationStreet:null,stationPostalCode:null,stationCity:null}]:[id,f])
@@ -391,6 +391,7 @@ function reportBuild998({fleet,allEntries,from='',to='',charts=true,details=true
     }
     const kpis=[['Ausgaben',n(a[1])+' €'],['Gekauft',n(a[4],1)+' l'],['Ø Kaufpreis',n(a[3],3)+' €/l'],['Ø Verbrauch',n(a[2])+' l/100 km'],['Erfasste Strecke',n(x.drivenCount?x.driven:null,0)+' km'],['Ausgewertete Strecke',n(a[5],0)+' km'],['Ø Kosten',n(intervalCost)+' €/100 km'],['Volltankintervalle',String(x.n)],['Käufe',n(a[6],0)],['Tankvorgänge',String(r.entryCount)],['Offene Tankvorgänge',String(r.open)],['Prüfhinweise',String(r.issues.length)]]
     sections.push('<section class="keep'+(annual.html||chosen.length>1?' vehicleStart':'')+'">'+reportVehicleHeader997(v.name,v.fuelType,photos?v.photo:null,photos?photoData[v.photo]:null)+cards816(kpis)+'</section>')
+    if(records)sections.push(recordsTable880(records880(id,v,entries,from,to)))
     const month=[...r.periods].sort(([a],[b])=>a.localeCompare(b))
     sections.push(t(['Monat',...statHead.slice(1)],month.map(([key,g])=>statRow(month816(key),g)),null,'Monatsübersicht'))
     if(charts){
@@ -429,3 +430,234 @@ function reportBuild998({fleet,allEntries,from='',to='',charts=true,details=true
 }
 
 if(typeof module!=='undefined')module.exports={reportEscape996,reportNumber996,reportTable996,reportChart996,reportDocument996,reportPhotoData997,reportVehicleHeader997,reportDate997,reportBuild998,reportCalc998}
+
+
+// A reading is valid at the last recorded physical fill, not at every old fill.
+function meter880(book,entries,id){
+ const rows=entries.filter(([,f])=>f.vehicleId===id&&!f.balanceOnly&&!(+f.reserveMl>0&&+f.reserveMl===+f.litersMilli))
+ const last=rows.reduce((t,[,f])=>Math.max(t,+f.timestamp),0)
+ const anchor=book.hoursAt??last
+ let minutes=book.hours??null,gap=false
+ for(const [,f] of rows)if(+f.timestamp>anchor){
+  if(!(Number(f.engineMinutes)>0))gap=true
+  else if(minutes!=null)minutes+=Number(f.engineMinutes)
+ }
+ return {last,anchor,minutes,gap}
+}
+function records880(id,v,entries,from='',to=''){
+ const {date960,analyze960}=reportCalc998
+ const rows=entries.filter(([,f])=>f.vehicleId===id&&!f.balanceOnly&&!(+f.reserveMl>0&&+f.reserveMl===+f.litersMilli)).map(([,f])=>f).sort((a,b)=>+a.timestamp-+b.timestamp)
+ let km=0,trail=0,known=0,hours=0,paired=0,pairedH=0,longest=0,when='',legs=0
+ const months=new Map(),years=new Map()
+ for(let i=0;i<rows.length;i++){
+  const f=rows[i],prev=rows[i-1],d=date960(f),m=d.slice(0,7),y=d.slice(0,4)
+  if(from&&d<from||to&&d>to)continue
+  const rec=months.get(m)||{km:0,trail:0,known:0,hours:0}
+  months.set(m,rec)
+  const h=v.offroad?Number(f.engineMinutes||0)/60:0
+  hours+=h;rec.hours+=h
+  if(!prev||f.missingBefore||[f,prev].some(a=>a.odometerKm==null||a.odometerKm===''||+a.odometerKm<0)||+prev.timestamp===+f.timestamp||+rows[i-2]?.timestamp===+prev.timestamp||+rows[i+1]?.timestamp===+f.timestamp)continue
+  const delta=Number(f.odometerKm)-Number(prev.odometerKm)
+  if(!Number.isSafeInteger(delta)||delta<0||delta>2000)continue
+  legs++;km+=delta;rec.km+=delta;years.set(y,(years.get(y)||0)+delta)
+  if(delta>longest){longest=delta;when=d}
+  if(h>0){paired+=delta;pairedH+=h}
+  if(v.offroad&&f.offroadPercent!=null&&f.offroadPercent!==''&&+f.offroadPercent>=0&&+f.offroadPercent<=100){
+   const t=delta*Number(f.offroadPercent)/100
+   trail+=t;rec.trail+=t;known+=delta;rec.known+=delta
+  }
+ }
+ const n=reportNumber996,stats=[]
+ function best(label,rows,unit){
+  const first=rows.sort((a,b)=>b[1]-a[1])[0]
+  if(first&&first[1]>0)stats.push([label,first[0],n(first[1],1)+' '+unit])
+ }
+ best('Stärkstes Jahr',[...years],'km')
+ best('Stärkster Monat',[...months].map(([m,r])=>[month816(m),r.km]),'km')
+ if(longest)stats.push(['Längste Strecke zwischen Tankvorgängen',reportDate997(when,when),n(longest,0)+' km'])
+ if(v.offroad){
+  best('Meiste Geländekilometer',[...months].map(([m,r])=>[month816(m),r.trail]),'km')
+  best('Höchster Geländeanteil mit Angabe',[...months].filter(([,r])=>r.known).map(([m,r])=>[month816(m),r.trail*100/r.known]),'%')
+  best('Meiste Motorstunden',[...months].map(([m,r])=>[month816(m),r.hours]),'h')
+ }
+ const next=[100,500,1000,2500,5000,10000].find(x=>trail+1e-7<x)
+ const result=analyze960([[id,v]],entries.filter(([,f])=>!f.balanceOnly),from,to,id,'month')
+ return {km:legs?km:null,trail:known?trail:null,known,hours:hours||null,speed:pairedH?paired/pairedH:null,longest:longest||null,next,stats,cost:result.total.b&&!result.total.invalidPurchase?result.total.c/100:null,consumption:result.total.km?result.total.q/result.total.km/10:null}
+}
+function recordsTable880(data){
+ return data.stats.length?reportTable996(['Rekorde','Zeitraum','Wert'],data.stats,null,'Persönliche Rekorde'):''
+}
+function milestones880(id,v,entries){
+ const a=records880(id,v,entries),n=reportNumber996
+ const book=JSON.parse(v.service812||'{}'),m=meter880(book,entries,id)
+ const limits=(book.enabled?book.entries:[]).filter(e=>e.kind==='plan'&&e.minutes!=null).map(e=>e.minutes)
+ const left=m.minutes==null||!limits.length?null:Math.min(...limits)-m.minutes
+ const meter=m.minutes==null?'':(m.gap?'Mindestens ':'')+n(m.minutes/60,2)+' Betriebsstunden'+(left==null||m.gap?'':left<=0?' · Wartung fällig':' · noch '+n(left/60,2)+' h bis zur Wartung')
+ return '<details class="box"><summary>Rekorde &amp; Meilensteine · alle Jahre</summary>'+
+ (a.trail!=null?'<h3>'+n(a.trail,1)+' km im Gelände</h3>'+(a.next?'<progress max="'+a.next+'" value="'+a.trail+'"></progress> Ziel: '+n(a.next,0)+' km':'10.000 km erreicht'):'')+
+ (meter?'<p>'+meter+'</p>':'')+(a.speed==null?'':'<p>Ø '+n(a.speed,1)+' km/h inkl. Standlauf · nur Abschnitte mit Laufzeit</p>')+
+ (recordsTable880(a)||'Noch keine auswertbaren Strecken.')+'</details>'
+}
+function paint880(canvas,data,period,settings,image){
+ const n=reportNumber996,h=canvas.height=+settings.height
+ canvas.width=1080
+ const c=canvas.getContext('2d'),accent=settings.theme==='sun'?'#ffb36b':'#86edfa'
+ const grad=c.createLinearGradient(0,0,1080,h)
+ grad.addColorStop(0,settings.theme==='sun'?'#512c30':'#153952');grad.addColorStop(1,'#081523')
+ c.fillStyle=grad;c.fillRect(0,0,1080,h)
+ function text(s,x,y,size,color='#fff',weight=700,width=950){
+  c.font=weight+' '+size+'px sans-serif';c.fillStyle=color;c.fillText(s,x,y,width)
+ }
+ const tall=h===1920,top=h===1080?345:tall?850:545
+ text('TANKFUCHS    /    MEIN RÜCKBLICK',64,tall?180:82,30,accent)
+ text(period,60,tall?320:185,94)
+ for(let j=0;j<3;j++){
+  c.beginPath();c.moveTo(0,top+45)
+  for(let x=0;x<=1080;x+=30)c.lineTo(x,top-75+Math.sin(x/135+j)*44+Math.sin(x/63+j)*20+j*38-(tall?145:0))
+  c.lineTo(1080,top+50);c.lineTo(0,top+50);c.fillStyle=['#ffffff15','#ffffff1c','#071929'][j];c.fill()
+ }
+ c.fillStyle='#071929';c.fillRect(0,top+45,1080,h-top)
+ if(settings.photo&&image){
+  const k=Math.min(560/image.width,(top-(tall?335:190))/image.height)
+  c.drawImage(image,(1080-image.width*k)/2,top-k*image.height,image.width*k,image.height*k)
+ }
+ const list=[]
+ const add=(id,label,v,unit,d=1)=>{if(settings[id]&&v!=null)list.push([label,n(v,d)+' '+unit])}
+ add('km','Gefahren',data.km,'km',0);add('trail','Gelände',data.trail,'km')
+ add('hours','Motorlaufzeit',data.hours,'h');add('record','Längster Tankabschnitt',data.longest,'km',0)
+ add('consumption','Verbrauch',data.consumption,'l/100 km',2);add('cost','Kraftstoff',data.cost,'€',2)
+ if(settings.trail&&data.trail!=null){
+  const y=top+105,r=61
+  const seg=(start,end,color)=>{c.beginPath();c.arc(130,y,r,start-Math.PI/2,end-Math.PI/2);c.strokeStyle=color;c.lineWidth=19;c.stroke()}
+  seg(0,2*Math.PI,'#375265');seg(0,data.known/data.km*2*Math.PI,'#75aee5');seg(0,data.trail/data.km*2*Math.PI,'#69dfae')
+  text(n(data.trail/data.km*100,1)+' % Gelände',239,y-3,45,'#69dfae')
+  text('Straße '+n(data.known-data.trail,1)+' km   /   Ohne Angabe '+n(Math.max(0,data.km-data.known),1)+' km',240,y+49,30,'#c7dce5',400,780)
+ }
+ const start=top+(settings.trail&&data.trail!=null?218:75),step=(h-start-102)/Math.max(1,Math.ceil(list.length/2))
+ list.forEach(([label,value],i)=>{
+  const x=65+i%2*495,y=start+Math.floor(i/2)*step
+  text(label,x,y+29,31,accent,500,450);text(value,x,y+Math.min(96,step-10),Math.min(60,step*.46),'white',700,453)
+ })
+ text('TankFuchs',65,h-47,34,'#ff9947');text('Mein Rückblick',735,h-47,28,'#b1c6d3',400)
+ return list.length
+}
+function recap880(root,{fleet,allEntries,selected,photo,android=false}){
+ const doc=root.ownerDocument,now=new Date(),date=reportCalc998.date960
+ const options=(list)=>list.map(([value,label])=>'<option value="'+reportEscape996(value)+'">'+reportEscape996(label)+'</option>').join('')
+ const toggle=(id,label,on)=>'<label style="display:inline-flex;align-items:center;gap:6px;margin:6px"><input style="width:19px;height:19px" type="checkbox" name="'+id+'" '+(on?'checked':'')+'>'+label+'</label>'
+ root.innerHTML='<form style="display:block;padding:12px"><b>Monats- und Jahresrückblick</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">'+
+ '<select aria-label="Fahrzeug" name="vehicle">'+options(fleet.map(([k,v])=>[k,v.name]))+'</select><select name="year" aria-label="Jahr"></select><select name="month" aria-label="Monat">'+options([['','Ganzes Jahr'],...Array.from({length:12},(_,i)=>[String(i+1).padStart(2,'0'),month816('2000-'+(i+1)).slice(0,-5)])])+'</select>'+
+ '<select name="height" aria-label="Format">'+options([[1350,'Facebook · 4:5'],[1920,'Story · 9:16'],[1080,'Quadrat · 1:1']])+'</select><select name="theme" aria-label="Design">'+options([['blue','Polarnacht'],['sun','Abendrot']])+'</select></div>'+
+ [['km','Kilometer',true],['trail','Gelände',true],['hours','Motorstunden',true],['record','Rekord',true],['photo','Eigenes Foto',false],['cost','Kosten',false],['consumption','Verbrauch',false]].map(v=>toggle(...v)).join('')+
+ '<p style="font-size:13px">Ohne Fahrzeugnamen und Orte. Prüfe dein Foto auf sichtbare Kennzeichen.</p><canvas style="display:block;width:100%;max-width:380px;margin:auto"></canvas><p role="status"></p>'+
+ (android?'':'<button type="button" data-save>PNG speichern</button> <button type="button" data-share>Teilen</button> <button type="button" data-close>Schließen</button>')+'</form>'
+ const form=root.querySelector('form'),el=form.elements,canvas=form.querySelector('canvas'),status=form.querySelector('p[role]'),win=doc.defaultView
+ form.onsubmit=e=>e.preventDefault()
+ el.vehicle.value=fleet.some(([k])=>k===selected)?selected:fleet[0][0]
+ let seq=0,ready=false
+ const save=root.querySelector('[data-save]'),share=root.querySelector('[data-share]')
+ function allow(ok){ready=ok;if(save)save.disabled=share.disabled=!ok}
+ async function draw(reset){
+  const token=++seq,id=el.vehicle.value,v=fleet.find(([k])=>k===id)[1]
+  allow(false);status.textContent=''
+  if(reset){
+   const years=new Set([String(now.getFullYear()),...allEntries.filter(([,f])=>f.vehicleId===id).map(([,f])=>date(f).slice(0,4))])
+   el.year.innerHTML=options([...years].sort().reverse().map(y=>[y,y]))
+   el.photo.checked=false
+  }
+  for(const field of ['trail','hours'])el[field].parentElement.style.display=v.offroad?'inline-flex':'none'
+  el.photo.disabled=!v.photo
+  const y=el.year.value,m=el.month.value,from=y+'-'+(m||'01')+'-01',to=y+'-'+(m||'12')+'-'+(m?new Date(+y,+m,0).getDate():31)
+  const data=records880(id,v,allEntries,from,to)
+  const settings=Object.fromEntries(Array.from(el).filter(e=>e.name).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]))
+  const period=m?month816(y+'-'+m):'Mein Jahr '+y
+  const count=paint880(canvas,data,period,settings,null)
+  if(!count){status.textContent='Keine Werte für diese Auswahl.';return}
+  if(settings.photo&&v.photo){
+   try{
+    status.textContent='Foto wird geladen …'
+    const img=doc.createElement('img'),src=reportPhotoData997(await photo(v.photo))
+    if(!src)throw Error()
+    img.src=src;await img.decode()
+    if(seq!==token)return
+    paint880(canvas,data,period,settings,img);status.textContent=''
+   }catch{if(seq!==token)return;status.textContent='Foto nicht verfügbar. Bitte abwählen.';return}
+  }
+  allow(true)
+ }
+ form.onchange=e=>draw(e.target===el.vehicle)
+ if(!android){
+  root.querySelector('[data-close]').onclick=()=>root.close()
+  const name=()=> 'TankFuchs-'+el.year.value+(el.month.value?'-'+el.month.value:'')+'.png'
+  save.onclick=()=>{const a=doc.createElement('a');a.download=name();a.href=canvas.toDataURL();a.click()}
+  share.onclick=()=>canvas.toBlob(async blob=>{
+   try{
+    const files=[new File([blob],name(),{type:'image/png'})]
+    if(!win.navigator.canShare?.({files}))throw Error()
+    await win.navigator.share({files})
+   }catch(e){if(e.name!=='AbortError')status.textContent='Bitte PNG speichern und als Bild teilen.'}
+  })
+ }
+ draw(true)
+ return ()=>ready?canvas.toDataURL('image/png').split(',')[1]:''
+}
+
+// Lay out exact A4 pages in the preview, including browsers without margin boxes.
+function paginate880(doc){
+ const paper=doc.querySelector('.paper')
+ if(!paper||paper.querySelector('.sheet880'))return
+ const style=doc.createElement('style')
+ style.textContent='@page{size:A4;margin:0;@top-left{content:none}@bottom-left{content:none}@bottom-right{content:none}@bottom-center{content:none}}.paper.paged880{padding:0;margin:0 auto;width:210mm;max-width:none}.sheet880{background:white;width:210mm;height:295mm;padding:13mm 14mm 17mm;position:relative;page-break-after:always;break-after:page}.sheet880:last-child{page-break-after:auto;break-after:auto}.sheet880 .chartRow,.sheet880 .chartAxis{grid-template-columns:minmax(0,30%) minmax(0,1fr) minmax(0,19%);gap:7px}.sheet880 .vehicleStart{break-before:auto;page-break-before:auto}.sheet880 .num880{position:absolute;bottom:6mm;left:0;right:0;text-align:center;color:#455866;font:9pt system-ui}.sheet880 .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.sheet880 .profiles{display:flex}.sheet880 table{font-size:9pt}.sheet880 th,.sheet880 td{padding:4px}.sheet880 .vehicleHeading img{width:120px;height:68px}.sheet880 .chartRow{min-height:21px;padding:1px 0}.sheet880 h3{margin:10px 0 4px}.sheet880 .keep{break-inside:auto;page-break-inside:auto}.sheet880 .kpis div{padding:5px}.sheet880 figure{padding:6px}.sheet880 .vehicleHeading{margin-top:0}.sheet880 .keep{margin:9px 0}.sheet880 .keep>h3:first-child{margin-top:0}.content880{display:flow-root}@media screen{.sheet880{margin-bottom:14px;box-shadow:0 2px 8px #0003}}'
+ doc.head.append(style)
+ const blocks=Array.from(paper.children).flatMap(el=>el.tagName==='MAIN'?Array.from(el.children):[el])
+ const pages=[],stage=doc.createElement('article')
+ stage.className='paper paged880';stage.style.cssText='position:absolute;left:-20000px;top:0;visibility:hidden'
+ doc.body.append(stage)
+ let body,limit
+ function next(){
+  const page=doc.createElement('div')
+  page.className='sheet880';body=doc.createElement('div');body.className='content880'
+  page.append(body);stage.append(page);pages.push(page);limit=page.getBoundingClientRect().height*262/295
+ }
+ const fits=()=>body.getBoundingClientRect().height<=limit
+ try{
+  next()
+  const labels=[]
+  for(const block of blocks){
+   if(/^H[23]$/.test(block.tagName)){labels.push(block);continue}
+   if(block.classList.contains('vehicleStart')&&body.childElementCount)next()
+   const part=doc.createElement('div')
+   part.style.display='flow-root'
+   for(const heading of labels)part.append(heading.cloneNode(true))
+   labels.length=0
+   part.append(block.cloneNode(true))
+   body.append(part)
+   if(fits())continue
+   if(block.tagName==='TABLE'&&block.tBodies.length){
+    const table=part.lastElementChild,rows=Array.from(table.tBodies[0].rows)
+    table.tBodies[0].replaceChildren()
+    const foot=table.tFoot;foot?.remove()
+    let current=table
+    for(const [index,row] of rows.entries()){
+     current.tBodies[0].append(row)
+     if(index===rows.length-1&&foot)current.append(foot)
+     if(fits())continue
+     if(current.tBodies[0].rows.length===1){part.remove();next();body.append(part)}
+     else{
+      row.remove();if(foot?.isConnected)foot.remove()
+      next();current=table.cloneNode(true);current.tBodies[0].replaceChildren(row)
+      if(index===rows.length-1&&foot)current.append(foot)
+      body.append(current)
+     }
+     if(!fits())throw Error('Table too tall')
+    }
+   }else{
+    part.remove();if(body.childElementCount)next();body.append(part)
+    if(!fits())throw Error('Section too tall')
+   }
+  }
+  pages.forEach((page,i)=>{const label=doc.createElement('div');label.className='num880';label.textContent='Seite '+(i+1)+' von '+pages.length;page.append(label)})
+  stage.removeAttribute('style');paper.replaceWith(stage)
+ }catch{stage.remove();style.remove()}
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{records880,meter880,paint880,milestones880})
