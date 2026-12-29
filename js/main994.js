@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.11.0'
+const bundledVersion994='9.11.1'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -146,13 +146,83 @@ function serviceDialog812(id){
  modal.querySelector('h2').append(' ',badge)
  draw()
 }
+const supportMail9111='napoweb.feedback@gmail.com'
 function feedback812(){
- openDialog('Feedback','<label class="wide">Art<select id="fbKind812"><option>Fehler</option><option>Idee</option></select></label><label class="wide">Kurzbeschreibung<input id="fbTitle812" maxlength="100"></label><label class="wide">Beschreibung<textarea id="fbBody812" maxlength="2000" rows="5"></textarea></label><small class="wide">Keine Zugangsdaten, API-Keys oder Tankdaten anhängen. GitHub-Meldungen sind öffentlich und benötigen ein Konto.</small><button type="button" id="fbMail812">Per E-Mail senden</button><button type="button" id="fbGit812">Auf GitHub melden</button><button type="button" id="fbCopy812">Text kopieren</button>',false)
- form.querySelector('[type=submit]').remove();submit=async()=>{}
- const data=()=>{const title=$('#fbTitle812').value.trim(),description=$('#fbBody812').value.trim();if(!title||!description){$('#error').textContent='Bitte beide Felder ausfüllen.';return null}return {subject:'[TankFuchs Nextcloud '+appVersion992+'] '+$('#fbKind812').value+': '+title,body:description+'\n\nTankFuchs Nextcloud '+appVersion992}}
- $('#fbMail812').onclick=()=>{const d=data();if(d)location.href='mailto:napoweb.feedback@gmail.com?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body)}
- $('#fbGit812').onclick=()=>{const d=data();if(d){const url='https://github.com/napoweb/TankFuchs-Nextcloud/issues/new?'+new URLSearchParams({title:d.subject,body:d.body});if(url.length>6500)$('#error').textContent='Text zu lang; bitte kopieren.';else window.open(url,'_blank','noopener,noreferrer')}}
- $('#fbCopy812').onclick=async()=>{const d=data();if(d)try{await navigator.clipboard.writeText(d.subject+'\n\n'+d.body);$('#error').textContent='Kopiert.'}catch{$('#error').textContent='Bitte Text manuell kopieren.'}}
+ const contact='<a href="mailto:'+supportMail9111+'">'+supportMail9111+'</a>'
+ openDialog('Feedback',`<section class="wide feedback9111">
+  <div>Support · ${contact}</div>
+  <div class="kinds9111" role="group" aria-label="Art des Feedbacks">
+   <button type="button" aria-pressed="true">Fehler</button>
+   <button type="button" aria-pressed="false">Idee</button>
+  </div>
+  <label>Kurzbeschreibung<input id="fbTitle812" maxlength="100" required></label>
+  <label>Beschreibung<textarea id="fbBody812" maxlength="2000" rows="4" required></textarea></label>
+  <label class="diag9111"><input type="checkbox" id="fbDiag9111">Browser und Betriebssystem anhängen</label>
+  <small id="fbInfo9111" hidden></small>
+  <small>Keine Zugangsdaten, API-Keys, Belege oder Tankdaten anhängen. GitHub-Meldungen sind öffentlich und benötigen ein Konto.</small>
+  <button type="button" class="cta" id="fbMail812">Per E-Mail senden</button>
+  <button type="button" id="fbGit812">Auf GitHub melden</button>
+  <button type="button" id="fbCopy812">Text kopieren</button>
+  <button type="button" id="fbShare9111">Teilen</button>
+  <small role="status" id="fbStatus9111"></small>
+  <textarea aria-label="Feedback manuell kopieren" id="fbManual9111" readonly hidden rows="4"></textarea>
+ </section>`,false)
+ form.querySelector('[type=submit]').remove()
+ submit=async()=>{}
+ modal.scrollTop=0
+ const title=$('#fbTitle812'),body=$('#fbBody812'),diag=$('#fbDiag9111'),info=$('#fbInfo9111')
+ const status=$('#fbStatus9111'),manual=$('#fbManual9111'),share=$('#fbShare9111')
+ const actions=[$('#fbMail812'),$('#fbGit812'),$('#fbCopy812'),share]
+ const kinds=[...form.querySelectorAll('.kinds9111 button')]
+ const ua=navigator.userAgent
+ const browser=ua.match(/(?:Edg|OPR|Firefox|FxiOS)\/\d+/)?.[0]||ua.match(/(?:Chrome|CriOS)\/\d+/)?.[0]||(/Safari/.test(ua)?'Safari':'Browser unbekannt')
+ const os=ua.match(/Android|iPhone|iPad|Windows|Mac OS|Linux/)?.[0]||'System unbekannt'
+ info.textContent=browser+' · '+os
+ let kind='Fehler'
+ function refresh(){
+  for(const button of actions)button.disabled=!(title.value.trim()&&body.value.trim())
+  info.hidden=!diag.checked
+  manual.hidden=true;manual.value='';status.textContent=''
+ }
+ kinds.forEach(button=>button.onclick=()=>{
+  kind=button.textContent
+  for(const b of kinds)b.setAttribute('aria-pressed',String(b===button))
+  refresh()
+ })
+ title.oninput=body.oninput=diag.onchange=refresh
+ share.hidden=typeof navigator.share!=='function'
+ refresh()
+ function data(){
+  const version='TankFuchs Nextcloud '+appVersion992
+  const subject='['+version+'] '+kind+': '+title.value.trim()
+  const message=body.value.trim()+'\n\n'+version+(diag.checked?'\n'+info.textContent:'')
+  return {subject,message,text:subject+'\n\n'+message}
+ }
+ function fallback(text,reason){
+  status.textContent=reason+' Bitte den Text manuell kopieren.'
+  manual.hidden=false;manual.value=text;manual.focus();manual.select()
+ }
+ actions[0].onclick=()=>{
+  const d=data()
+  const url='mailto:'+supportMail9111+'?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.message.replace(/\n/g,'\r\n'))
+  status.textContent='Falls sich kein E-Mail-Programm öffnet, nutze „Text kopieren“.'
+  location.href=url
+ }
+ actions[1].onclick=()=>{
+  const d=data(),url='https://github.com/napoweb/TankFuchs-Nextcloud/issues/new?'+new URLSearchParams({title:d.subject,body:d.message})
+  if(url.length>6500)return fallback(d.text,'Text zu lang für einen GitHub-Link.')
+  window.open(url,'_blank','noopener,noreferrer')
+ }
+ actions[2].onclick=async()=>{
+  const d=data()
+  try{await navigator.clipboard.writeText(d.text);status.textContent='Kopiert.'}
+  catch{fallback(d.text,'Zwischenablage nicht verfügbar.')}
+ }
+ share.onclick=async()=>{
+  const d=data()
+  try{await navigator.share({title:d.subject,text:d.text})}
+  catch(e){if(e.name!=='AbortError')fallback(d.text,'Teilen ist nicht verfügbar.')}
+ }
 }
 function validateRows976(next){
  if(!next||typeof next!=='object'||Array.isArray(next)||Object.keys(next).length>200000)err('Ungültiger Datenstand.')
@@ -3053,7 +3123,7 @@ function about984(){
  const logo984=root.dataset.foxLogo?'<img class="aboutLogo984" src="'+esc(root.dataset.foxLogo)+'" alt="">':logo
  const phone984=root.dataset.androidPreview?'<figure class="phonePreview984"><img loading="lazy" src="'+esc(root.dataset.androidPreview)+'" alt="Illustrative Android-Tankbuchansicht mit Beispieldaten"><figcaption>Android-Illustration · Beispieldaten</figcaption></figure>':''
  const web984=root.dataset.preview?'<details class="aboutWeb984"><summary>Web-App ansehen</summary><figure><img loading="lazy" src="'+esc(root.dataset.preview)+'" alt="Web-Übersicht mit Beispieldaten"><figcaption>Web-Übersicht · Beispieldaten</figcaption></figure></details>':''
- return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version '+esc(appVersion992)+' · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+'<button type="button" id="feedback812">Feedback</button>'+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
+ return '<section class="about984"><div class="aboutHero984">'+logo984+'<div><h3>Tank<span class="accent">Fuchs</span></h3><small>Version '+esc(appVersion992)+' · Android &amp; Nextcloud</small></div></div><p>Dein digitales Tankbuch für Auto, Quad und Motorrad. Ohne Abo, mit optionaler Synchronisierung in deiner eigenen Nextcloud.</p><div class="aboutAndroid984">'+phone984+'<div><h3>TankFuchs für Android</h3><p>Unterwegs Tankungen, Kilometerstände und Belege erfassen. Verbrauch und Kosten auswerten – auch offline.</p>'+external('https://github.com/napoweb/TankFuchs-Releases/releases/latest','Android-App herunterladen',true)+'<small>Öffnet die aktuelle APK-Veröffentlichung bei GitHub.</small><h3>So verbindest du beide Apps</h3><ol><li>Android-App installieren und Nextcloud-Verbindung einrichten.</li><li>In Android die Synchronisierung starten.</li><li>TankFuchs im Browser aktualisieren.</li></ol></div></div>'+web984+'<div class="aboutPanel984"><h3>Projekt &amp; Hilfe</h3><p>Support · <a href="mailto:'+supportMail9111+'">'+supportMail9111+'</a></p><div class="row">'+external('https://github.com/napoweb/TankFuchs-Nextcloud','GitHub &amp; Quellcode')+'<button type="button" id="feedback812">Feedback</button>'+'</div><small>Keine Zugangsdaten oder privaten Belege in öffentlichen Fehlermeldungen veröffentlichen.</small></div><div class="aboutPanel984"><h3>TankFuchs unterstützen</h3>'+supportOptions982()+'</div><small>AGPL-3.0-or-later · Freiwillige Unterstützung ohne Freischaltung von Funktionen.</small></section>'
 }
 $('#settings').onclick=()=>{
  const fields='<div class="wide settingsGroup976"><h3>Darstellung</h3></div><label class="wide">Design'+list('design979',themes.map((name,i)=>[String(i),name]),theme979).replace('aria-label="design979"','aria-label="Design"')+'</label><div class="wide settingsGroup976"><h3>Synchronisation</h3></div>'+field('folder','Synchronisationsordner',folder,'text','required')+

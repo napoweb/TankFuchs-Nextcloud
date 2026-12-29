@@ -21,6 +21,9 @@ Software: AGPL-3.0-or-later. Leaflet: see LEAFLET-LICENSE.txt. Screenshot data i
 
 ## Support
 
+[napoweb.feedback@gmail.com](mailto:napoweb.feedback@gmail.com) · Einstellungen → Über TankFuchs → Feedback.
+Browser und Betriebssystem werden nur auf Wunsch ergänzt. Bitte keine Zugangsdaten, Belege oder Tankdaten senden.
+
 [Report an issue](https://github.com/napoweb/TankFuchs-Nextcloud/issues). Do not include private receipts, login information or real fuel records in public reports.
 
 ## 9.8.6
