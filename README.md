@@ -1,3 +1,5 @@
+<img src="img/tankfuchs-logo.png" alt="TankFuchs" width="84">
+
 # TankFuchs for Nextcloud
 
 Fuel log, vehicle management, receipt gallery and consumption statistics in your own Nextcloud. The web interface uses TankFuchs Sync-v1 and is designed for Nextcloud 34 and 35. German user interface.

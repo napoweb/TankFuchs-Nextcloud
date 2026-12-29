@@ -42,7 +42,7 @@ final class PageController extends Controller {
             'geocoder'=>$geocoder,
             'preview'=>$this->urls->linkTo('tankfuchs','img/screenshots/overview.jpg'),
             'androidPreview'=>$this->urls->linkTo('tankfuchs','img/screenshots/android-preview.png'),
-            'foxLogo'=>$this->urls->linkTo('tankfuchs','img/tankfuchs-logo.png')
+            'foxLogo'=>$this->urls->linkTo('tankfuchs','img/tankfuchs-logo.png').'?v=9113'
         ]);
         $csp = new ContentSecurityPolicy();
         $csp->addAllowedImageDomain('https://tile.openstreetmap.org');

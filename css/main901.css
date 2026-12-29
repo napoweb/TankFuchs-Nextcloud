@@ -10,7 +10,7 @@
 #tf9 .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #tf9 .spread{justify-content:space-between}
 #tf9 .logo{font-size:23px;font-weight:780;letter-spacing:-.7px;gap:7px}
-#tf9 .logo svg{width:41px}
+#tf9 .logo .tfFox912{width:41px}
 #tf9 .muted,#tf9 small{color:var(--m);font-size:13px}
 #tf9 .accent{color:var(--a)}
 #tf9 .ok{color:var(--g)}
@@ -199,7 +199,7 @@
  filter:drop-shadow(0 8px 8px #0004);
 }
 
-#tf9 .car904 svg{
+#tf9 .car904 .tfFox912{
  width:74px;
  height:95px;
 }
@@ -384,7 +384,7 @@
 #tf9 .vehicle920 p{margin:0;white-space:pre-wrap;max-height:6em;overflow:auto}
 #tf9 .vehicle920 .metrics{margin-top:auto}
 #tf9 .hero920{display:grid;place-items:center;min-height:180px;background:radial-gradient(ellipse at center,#ffffff10,transparent 70%)}
-#tf9 .hero920>svg{width:80px;opacity:.7}
+#tf9 .hero920>.tfFox912{width:80px;opacity:.7}
 #tf9 .hero920 button{position:relative;background:transparent;width:100%;border:0;padding:0}
 #tf9 .hero920 button span{position:absolute;bottom:0;right:4px;padding:4px 8px;border-radius:12px;background:var(--bg);font-size:12px}
 #tf9 .hero920 img.tf-car{margin:0;height:185px;filter:drop-shadow(0 6px 6px #0004)}
@@ -498,7 +498,7 @@
  #tf9 .wrap>.row:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
  #tf9 .wrap>.row:first-child>.logo{font-size:20px;gap:4px;min-width:0}
  #tf9 .wrap>.row:first-child>.logo small{font-size:11px}
- #tf9 .wrap>.row:first-child>.logo svg{width:32px;flex-shrink:0}
+ #tf9 .wrap>.row:first-child>.logo .tfFox912{width:32px;flex-shrink:0}
  #tf9 .wrap>.row:first-child>select{min-width:0;max-width:118px;font-size:12px;padding:7px;min-height:36px}
  #tf9 .wrap>.row:first-child>.row:last-child{grid-column:1/-1;gap:6px;align-items:center}
  #tf9 .wrap>.row:first-child>.row:last-child>small{flex:1 0 100%}
@@ -804,7 +804,7 @@
 #tf9 .about984 li+li{margin-top:5px}
 #tf9 .aboutHero984{display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--b);padding:4px 0 12px}
 #tf9 .aboutHero984 h3{font-size:25px;margin:0}
-#tf9 .aboutLogo984,#tf9 .aboutHero984>svg{width:80px;height:80px;object-fit:contain;flex:0 0 80px}
+#tf9 .aboutLogo984,#tf9 .aboutHero984>.tfFox912{width:64px;height:64px;object-fit:contain;flex:0 0 64px}
 #tf9 .aboutAndroid984{display:grid;grid-template-columns:minmax(145px,205px) minmax(0,1fr);gap:18px;align-items:start}
 #tf9 .about984 figure{margin:0}
 #tf9 .about984 figure img{width:100%;height:auto;object-fit:contain;border-radius:12px;border:1px solid var(--b)}
@@ -817,7 +817,7 @@
 #tf9 .aboutPanel984{border-top:1px solid var(--b);padding-top:13px}
 #tf9 .aboutWeb984 summary{cursor:pointer;color:var(--a);padding:8px 0;font-weight:650}
 #tf9 .aboutWeb984 figure{margin-top:8px}
-@media(max-width:520px){#tf9 .aboutAndroid984{grid-template-columns:1fr}#tf9 .phonePreview984{max-width:205px;margin:0 auto}#tf9 .aboutLogo984{width:64px;height:64px;flex-basis:64px}#tf9 .settingsNav984{gap:5px}#tf9 .settingsNav984 button{padding-inline:7px}}
+@media(max-width:520px){#tf9 .aboutAndroid984{grid-template-columns:1fr}#tf9 .phonePreview984{max-width:205px;margin:0 auto}#tf9 .aboutLogo984,#tf9 .aboutHero984>.tfFox912{width:52px;height:52px;flex-basis:52px}#tf9 .settingsNav984{gap:5px}#tf9 .settingsNav984 button{padding-inline:7px}}
 @media(max-width:520px){#tf9 .aboutAndroid984>div{grid-row:1}#tf9 .about984 .phonePreview984{grid-row:2;margin:0 auto;width:min(205px,100%)}}
 
 /* Keep Nextcloud's theme rules from assigning dark text to TankFuchs panels. */
@@ -973,3 +973,6 @@
 #tf9 .feedback9111 :is(input:not([type=checkbox]),textarea){width:100%;min-width:0}
 #tf9 .feedback9111 button:disabled{opacity:.55;cursor:default}
 #tf9 :is(.feedback9111,.aboutPanel984) a[href^="mailto:"]{color:var(--a);overflow-wrap:anywhere;text-decoration:underline}
+
+#tf9 img.tfFox912{object-fit:contain;flex-shrink:0}
+#tf9 .logo .tfFox912{height:auto}

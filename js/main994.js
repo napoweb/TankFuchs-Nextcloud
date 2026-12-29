@@ -5,7 +5,7 @@ const root=document.getElementById('tf9')
 if(!root)return
 const demo=root.dataset.demo==='1',dav=root.dataset.dav
 // Generated from appinfo/info.xml by tests/stampVersion994.js.
-const bundledVersion994='9.11.1'
+const bundledVersion994='9.11.3'
 const appVersion992=root.dataset.version===bundledVersion994?root.dataset.version:bundledVersion994
 // Local, per-browser use days. No payment or usage telemetry.
 const supportKey982='tf982:support:'+dav
@@ -280,7 +280,7 @@ function ensureEditing976(){
  mode(true);return true
 }
 
-const logo='<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f66b1b" d="M5 4l16 11h22L59 4l-1 22 5 17-31 18L1 43l5-17z"/><path fill="#612910" d="M10 12l8 5-8 4zm44 0-8 5 8 4z"/><path fill="#fff3de" d="M1 43q12-15 31 12 18-27 31-12L32 61z"/><g fill="#211915"><circle cx="20" cy="33" r="3"/><circle cx="44" cy="33" r="3"/><path d="M26 54q6-4 12 0l-6 7z"/></g></svg>'
+const logo=root.dataset.foxLogo?'<img class="tfFox912" src="'+esc(root.dataset.foxLogo)+'" alt="">':''
 const icon='<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 21h14M5 21V3h9v18M5 10h9m0 3h2q2 0 2 2v2a2 2 0 004 0V8l-4-4m1 2v4h3"/></svg></span>'
 root.innerHTML='<div class="wrap"><div class="row spread"><div class="row logo">'+logo+'<span>Tank<span class="accent">Fuchs</span></span></div><div class="row"><small id="status" role="status"></small><button id="lock">Lesemodus · Bearbeiten aktivieren</button><button id="refresh">Aktualisieren</button><button id="settings" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 2h4l.5 2.4 2 .8 2-1.3 2.8 2.8-1.3 2 .8 2 2.2.5v4l-2.2.5-.8 2 1.3 2-2.8 2.8-2-1.3-2 .8L14 23h-4l-.5-2.4-2-.8-2 1.3-2.8-2.8 1.3-2-.8-2L1 14v-4l2.2-.5.8-2-1.3-2 2.8-2.8 2 1.3 2-.8z"/><circle cx="12" cy="12" r="3.3"/></svg></button></div></div><div class="row tabs"></div><div class="alert" id="notice" role="alert"></div><div id="view"></div></div><dialog><div class="row spread"><h2></h2><button type="button" id="tf9-dismiss" aria-label="Schließen">✕</button></div><form class="form"></form><div class="alert" id="error" role="alert"></div></dialog>'
 const modal=$('dialog'),form=$('form'),status=$('#status'),view=$('#view')
@@ -1346,7 +1346,7 @@ function openRecap880(selected){
  root.append(d)
  d.addEventListener('close',()=>d.remove(),{once:true})
  d.showModal()
- recap880(d,{fleet,selected,allEntries:fills(),photo:h=>{const node=document.createElement('img');node.dataset.image=h;return photo(h,node)}})
+ recap880(d,{fleet,selected,logo:root.dataset.foxLogo,allEntries:fills(),photo:h=>{const node=document.createElement('img');node.dataset.image=h;return photo(h,node)}})
 }
 function openPdfReport996(initialCar='',initialFrom='',initialTo=''){
  const fleet=cars(),entries=fills()

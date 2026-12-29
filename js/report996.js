@@ -48,7 +48,7 @@ function reportDocument996({platform="Nextcloud",version,logo,created,period,veh
  '@page{size:A4;margin:15mm 13mm 18mm;@bottom-center{content:"Seite " counter(page) " / " counter(pages);font:9pt system-ui;color:#5a6870}}'+
  '*{box-sizing:border-box}html{background:#e5e9ec}body{font:10.5pt/1.45 system-ui,Arial,sans-serif;color:#172c39;margin:0}'+
  '.paper{width:210mm;max-width:100%;margin:16px auto 36px;background:white;padding:15mm 13mm 18mm;min-height:297mm;box-shadow:0 4px 24px #172c3922}'+
- 'header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #bd5a25;padding:0 0 12px;margin-bottom:16px}header img{width:48px;height:48px;object-fit:contain;flex:none}header h1{font-size:23pt;color:#bd5a25;margin:0;line-height:1.15}'+
+ 'header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #bd5a25;padding:0 0 12px;margin-bottom:16px}header img{width:76px;height:76px;object-fit:contain;flex:none}header h1{font:italic 900 24pt/1.12 system-ui,Arial,sans-serif;letter-spacing:-.04em;color:#202831;margin:0 0 2px}header h1 span{color:#e46609}header .meta{margin:2px 0 0}'+
  'h2{font-size:15pt;border-bottom:1px solid #aeb8bf;padding-bottom:5px;margin:17px 0 9px}h3{font-size:11.5pt;margin:16px 0 6px}h2,h3,.vehicleHeading{break-after:avoid;page-break-after:avoid}p{margin:6px 0;overflow-wrap:anywhere}.meta,.muted{color:#52616a;font-size:9pt}'+
  '.summary{border:1px solid #d5dfe3;border-left:3px solid #bd5a25;border-radius:4px;padding:8px 11px;margin:12px 0;break-inside:avoid}.summary p{margin:3px 0}'+
  '.vehicleHeading{display:flex;align-items:center;gap:14px;border-bottom:1px solid #aeb8bf;padding:6px 0;margin-top:18px;break-inside:avoid}.vehicleHeading img{width:120px;height:68px;object-fit:contain;flex:none}.vehicleHeading h2{border:0;padding:0;margin:0;overflow-wrap:anywhere}.vehicleHeading p{margin:3px 0}.vehicleHeading>div{min-width:0}'+
@@ -60,7 +60,7 @@ function reportDocument996({platform="Nextcloud",version,logo,created,period,veh
  'footer{margin-top:20px;padding-top:8px;border-top:1px solid #b5c0c6;color:#52616a;font-size:9pt;break-inside:avoid}.printbar{position:sticky;top:0;z-index:2;display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;background:#172c39;color:white;box-shadow:0 2px 6px #0002}.printbar button{font:600 10pt system-ui;background:#ffab69;color:#362012;border:0;border-radius:8px;padding:9px 16px;cursor:pointer}.printbar button:disabled{opacity:.55;cursor:wait}.printbar small{font-size:9pt}'+
  '@media screen and (max-width:640px){.paper{padding:18px 12px;margin:0 auto 15px;min-height:0}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}th,td{padding:4px 2px;font-size:8pt}.chartAxis,.chartRow{grid-template-columns:minmax(0,31%) minmax(0,1fr) minmax(0,21%);gap:4px}.chartAxis{font-size:7pt}.chartAxis>div span:nth-child(even){visibility:hidden}.printbar{flex-wrap:wrap}.vehicleHeading img{width:85px;height:54px}}'+
  '@media print{html,body{background:white!important}.paper{width:auto;max-width:none;min-height:0;margin:0;padding:0;box-shadow:none}.printbar{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
- '</style></head><body><article class="paper"><header>'+(logo?'<img alt="TankFuchs Logo" src="'+e(logo)+'">':'')+'<div><h1>TankFuchs</h1><b>Fahrzeug- und Kraftstoffbericht</b><p class="meta">'+e(platform)+' '+e(version)+' · Erstellt '+e(created)+'</p></div></header>'+
+ '</style></head><body><article class="paper"><header>'+(logo?'<img alt="TankFuchs Logo" src="'+e(logo)+'">':'')+'<div><h1>Tank<span>Fuchs</span></h1><b>Fahrzeug- und Kraftstoffbericht</b><p class="meta">'+e(platform)+' '+e(version)+' · Erstellt '+e(created)+'</p></div></header>'+
  '<div class="summary"><p><b>Zeitraum:</b> '+e(period)+'</p><p><b>Fahrzeuge:</b> '+vehicles.map(e).join(' · ')+'</p></div>'+
  '<p class="muted">Käufe nach Kaufdatum. Erfasst sind gefahrene Kilometer zwischen Einträgen. Für den Verbrauch zählen nur vollständige Volltankintervalle, zugeordnet nach Enddatum. Kanisterentnahmen zählen nicht als Kauf. Strich = keine verlässliche Angabe.</p>'+
  '<main>'+sections.join('')+'</main><footer>Erstellt mit TankFuchs '+e(platform)+' '+e(version)+' · '+e(created)+'</footer></article></body></html>'
@@ -538,10 +538,11 @@ function paint880(canvas,data,period,settings,image){
   const x=65+i%2*495,y=start+Math.floor(i/2)*step
   text(label,x,y+29,31,accent,500,450);text(value,x,y+Math.min(96,step-10),Math.min(60,step*.46),'white',700,453)
  })
- text('TankFuchs',65,h-47,34,'#ff9947');text('Mein Rückblick',735,h-47,28,'#b1c6d3',400)
+ if(settings.fox)c.drawImage(settings.fox,62,h-86,52,52)
+ text('TankFuchs',settings.fox?122:65,h-47,34,'#ff9947');text('Mein Rückblick',735,h-47,28,'#b1c6d3',400)
  return list.length
 }
-function recap880(root,{fleet,allEntries,selected,photo,android=false}){
+function recap880(root,{fleet,allEntries,selected,photo,logo,android=false}){
  const doc=root.ownerDocument,now=new Date(),date=reportCalc998.date960
  const options=(list)=>list.map(([value,label])=>'<option value="'+reportEscape996(value)+'">'+reportEscape996(label)+'</option>').join('')
  const toggle=(id,label,on)=>'<label style="display:inline-flex;align-items:center;gap:6px;margin:6px"><input style="width:19px;height:19px" type="checkbox" name="'+id+'" '+(on?'checked':'')+'>'+label+'</label>'
@@ -554,6 +555,16 @@ function recap880(root,{fleet,allEntries,selected,photo,android=false}){
  const form=root.querySelector('form'),el=form.elements,canvas=form.querySelector('canvas'),status=form.querySelector('p[role]'),win=doc.defaultView
  form.onsubmit=e=>e.preventDefault()
  el.vehicle.value=fleet.some(([k])=>k===selected)?selected:fleet[0][0]
+ const brand=logo?(async()=>{
+  try{
+   const url=new URL(logo,doc.location.href)
+   if(url.origin!==doc.location.origin)return null
+   const img=doc.createElement('img')
+   img.src=url.href
+   await img.decode()
+   return img
+  }catch{return null}
+ })():null
  let seq=0,ready=false
  const save=root.querySelector('[data-save]'),share=root.querySelector('[data-share]')
  function allow(ok){ready=ok;if(save)save.disabled=share.disabled=!ok}
@@ -571,6 +582,7 @@ function recap880(root,{fleet,allEntries,selected,photo,android=false}){
   const data=records880(id,v,allEntries,from,to)
   const settings=Object.fromEntries(Array.from(el).filter(e=>e.name).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]))
   const period=m?month816(y+'-'+m):'Mein Jahr '+y
+  if(brand){settings.fox=await brand;if(seq!==token)return}
   const count=paint880(canvas,data,period,settings,null)
   if(!count){status.textContent='Keine Werte für diese Auswahl.';return}
   if(settings.photo&&v.photo){
